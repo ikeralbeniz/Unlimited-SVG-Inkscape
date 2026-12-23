@@ -179,7 +179,7 @@ class UnlimitedSVG(inkex.EffectExtension):
                        replace=None):
         """Vectorize one image and insert the result (or replace `replace`)."""
         opts = self.options
-        info = None
+        info, error = None, None
         try:
             svg_text, info = self.client.vectorize(
                 data, opts.temperature, opts.max_tokens, opts.tokens_per_call,
@@ -187,8 +187,7 @@ class UnlimitedSVG(inkex.EffectExtension):
         except hf_client.SpaceError as exc:
             if not exc.partial or exc.partial == start_svg:
                 raise inkex.AbortExtension(str(exc))
-            self.msg(_("Error on '{label}', inserting the partial SVG received:\n"
-                       "{error}").format(label=label, error=exc))
+            error = exc
             svg_text = exc.partial
             pixel_size = self.pixel_size(data)
         else:
@@ -217,21 +216,38 @@ class UnlimitedSVG(inkex.EffectExtension):
         if img is not None and opts.hide_original:
             img.style["display"] = "none"
 
+        self.report(label, outer, info, complete, error)
+        return outer
+
+    def report(self, label, outer, info, complete, error):
+        """One message per image that starts with its real state.
+
+        Inkscape's own progress text ("... completed, loading result") only means
+        the script finished, so the first line must say whether the SVG is done.
+        """
+        stats = ""
         if info is not None:
-            msg = _("'{label}': {tokens} tokens in {calls} call(s).").format(
-                label=label, tokens=info["tokens"], calls=info["calls"])
-            if info.get("context_full"):
-                msg += " " + _("The model has used up its whole context (about 32,000 "
-                               "tokens), so this SVG cannot be continued. Crop, split or "
-                               "simplify the image.")
-            elif not complete:
-                msg += " " + _("The SVG is incomplete (token limit reached).")
-            self.msg(msg)
-        if not complete and not (info and info.get("context_full")):
-            self.msg(_("To continue it, select the group '{group}' and click Apply again. "
+            stats = _("{tokens} tokens in {calls} call(s)").format(
+                tokens=info["tokens"], calls=info["calls"])
+        if complete:
+            self.msg(_("✔ '{label}': SVG complete ({stats}).").format(label=label, stats=stats))
+            return
+        if info is not None and info.get("context_full"):
+            self.msg(_("⚠ '{label}': SVG INCOMPLETE, and it cannot be continued: the model "
+                       "has used up its whole context (about 32,000 tokens). Crop, split or "
+                       "simplify the image.").format(label=label))
+            return
+        if error is not None:
+            lines = [_("⚠ '{label}': SVG INCOMPLETE. The generation stopped with an error; "
+                       "what was received so far has been inserted.").format(label=label),
+                     str(error)]
+        else:
+            lines = [_("⚠ '{label}': SVG INCOMPLETE ({stats}): it reached 'Maximum total "
+                       "tokens'.").format(label=label, stats=stats)]
+        lines.append(_("To continue it, select the group '{group}' and click Apply again. "
                        "You can raise 'Maximum total tokens' for each run.").format(
                            group=outer.label))
-        return outer
+        self.msg("\n".join(lines))
 
     # ------------------------------------------------------------------
     def save_state(self, outer, svg_text, img, source_file, label):
