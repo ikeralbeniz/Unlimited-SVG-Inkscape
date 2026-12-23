@@ -20,6 +20,7 @@ from inkex import ClipPath, Group, Image, Metadata, Rectangle, Transform  # noqa
 from lxml import etree  # noqa: E402
 
 import hf_client  # noqa: E402
+import preview  # noqa: E402
 from i18n import _  # noqa: E402
 
 # Attributes of the result's <svg> root that are not carried over to the group.
@@ -60,6 +61,7 @@ class UnlimitedSVG(inkex.EffectExtension):
         pars.add_argument("--tokens_per_call", type=int, default=2048)
         pars.add_argument("--clip", type=inkex.Boolean, default=True)
         pars.add_argument("--hide_original", type=inkex.Boolean, default=False)
+        pars.add_argument("--live_preview", type=inkex.Boolean, default=False)
 
     # ------------------------------------------------------------------
     def effect(self):
@@ -180,18 +182,25 @@ class UnlimitedSVG(inkex.EffectExtension):
         """Vectorize one image and insert the result (or replace `replace`)."""
         opts = self.options
         info, error = None, None
+        live = preview.LivePreview(label, data, start_svg) if opts.live_preview else None
         try:
             svg_text, info = self.client.vectorize(
                 data, opts.temperature, opts.max_tokens, opts.tokens_per_call,
-                start_svg=start_svg)
+                start_svg=start_svg, on_text=live.update if live else None)
         except hf_client.SpaceError as exc:
             if not exc.partial or exc.partial == start_svg:
+                if live:
+                    live.finish("error", message=str(exc))
                 raise inkex.AbortExtension(str(exc))
             error = exc
             svg_text = exc.partial
             pixel_size = self.pixel_size(data)
         else:
             pixel_size = info["size"]
+        if live:
+            state = "complete" if "</svg>" in svg_text else (
+                "error" if error is not None else "incomplete")
+            live.finish(state, svg_text, str(error) if error is not None else "")
 
         root = self.parse_result(svg_text, label)
         outer = self.build_group(root, label, pixel_size, img)

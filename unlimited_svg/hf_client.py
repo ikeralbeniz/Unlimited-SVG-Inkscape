@@ -243,11 +243,12 @@ class SpaceClient(_HTTPClient):
                     yield obj
 
     def vectorize(self, image_bytes, temperature=0.0, max_tokens=8192,
-                  tokens_per_call=2048, progress=None, start_svg=""):
+                  tokens_per_call=2048, progress=None, start_svg="", on_text=None):
         """Return (svg_text, info). Long SVGs are finished over several calls.
 
         With start_svg, generation resumes from that partial SVG. max_tokens
-        counts only the new tokens of this run.
+        counts only the new tokens of this run. on_text(svg_so_far) is called
+        as text arrives.
         """
         jpeg, size = prepare_image(image_bytes)
         server_path = self.upload(jpeg)
@@ -262,6 +263,8 @@ class SpaceClient(_HTTPClient):
                 for obj in self.stream(server_path, temperature, ask, svg):
                     if "add" in obj:
                         svg += obj["add"]
+                        if on_text:
+                            on_text(svg)
                     elif obj.get("done"):
                         done = obj
             except SpaceError as exc:
@@ -302,7 +305,7 @@ class OpenAIClient(_HTTPClient):
         return [m.get("id") for m in data.get("data", [])]
 
     def vectorize(self, image_bytes, temperature=0.0, max_tokens=8192,
-                  tokens_per_call=0, progress=None, start_svg=""):
+                  tokens_per_call=0, progress=None, start_svg="", on_text=None):
         """Return (svg_text, info) from one streamed chat completion."""
         png, size = prepare_image(image_bytes, fmt="PNG")
         url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
@@ -345,6 +348,8 @@ class OpenAIClient(_HTTPClient):
                         if text:
                             svg += text
                             produced += 1
+                            if on_text:
+                                on_text(svg)
                         finish = choice.get("finish_reason") or finish
         except SpaceError as exc:
             exc.partial = svg

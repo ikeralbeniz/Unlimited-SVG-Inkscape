@@ -2,6 +2,8 @@
 
 ## 0.2.0 — 2026-12-23
 
+- Optional live preview: **Show progress in the web browser** (off by default) opens a local
+  page that draws the SVG while it is being generated.
 - **Continue incomplete results.** When a complex image runs out of tokens or GPU quota,
   the partial SVG is saved inside its group, marked *(incomplete)*. Select the group and
   click **Apply** again, even days later, to resume from where it stopped.

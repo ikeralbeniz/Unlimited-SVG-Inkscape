@@ -232,6 +232,7 @@ coloca el resultado en la esquina superior izquierda de la capa actual.
 | **Tokens por llamada a la GPU** | 2048 | Solo para el Space de Hugging Face. Cuánto genera cada llamada a la GPU. Cada llamada reserva tiempo de GPU según este valor. Bájalo si Hugging Face rechaza la duración pedida. |
 | **Recortar al contorno de la imagen** | Activado | Recorta el resultado al contorno de la imagen y oculta lo que el modelo dibuje en el relleno. |
 | **Ocultar la imagen original** | Desactivado | Oculta la imagen original después de vectorizarla. No la borra. |
+| **Mostrar el progreso en el navegador** | Desactivado | Abre una página local (servida solo en 127.0.0.1) que redibuja cada 1,5 s el SVG recibido hasta ahora, junto a la original. Inkscape solo recibe el resultado al final. El servidor de la página se cierra cuando termina la extensión. |
 | **Archivo** | — | Un archivo de imagen para vectorizar cuando no hay nada seleccionado. |
 
 ### Imágenes complejas: resultados incompletos

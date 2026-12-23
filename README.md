@@ -232,6 +232,7 @@ places the result at the top-left corner of the current layer.
 | **Tokens per GPU call** | 2048 | Hugging Face Space only. How much each GPU call generates. Each call reserves GPU time according to this value. Lower it if Hugging Face rejects the requested duration. |
 | **Clip to the image outline** | On | Clips the result to the image's outline, hiding anything the model draws in the padding. |
 | **Hide the original image** | Off | Hides the source image after vectorizing. It is not deleted. |
+| **Show progress in the web browser** | Off | Opens a local page (served from 127.0.0.1 only) that redraws the SVG received so far every 1.5 s, next to the original. Inkscape itself only receives the result at the end. The page closes its server when the extension finishes. |
 | **File** | — | An image file to vectorize when nothing is selected. |
 
 ### Complex images: incomplete results

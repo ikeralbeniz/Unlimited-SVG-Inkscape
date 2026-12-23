@@ -18,6 +18,8 @@
              gui-description="Hugging Face Space only. Each call reserves GPU time according to this value. Lower it if Hugging Face rejects the requested duration.">2048</param>
       <param name="clip" type="bool" gui-text="Clip to the image outline">true</param>
       <param name="hide_original" type="bool" gui-text="Hide the original image">false</param>
+      <param name="live_preview" type="bool" gui-text="Show progress in the web browser"
+             gui-description="Opens a page that shows the SVG as it is being generated. Inkscape only receives the result at the end.">false</param>
       <separator/>
       <param name="image_file" type="path" mode="file"
              filetypes="png,jpg,jpeg,webp,gif,bmp,tif,tiff"
