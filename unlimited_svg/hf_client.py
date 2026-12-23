@@ -18,10 +18,12 @@ import uuid
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i18n import _  # noqa: E402
 
+__version__ = "0.1.0"
+
 DEFAULT_SPACE_URL = "https://baidu-unlimited-svg.hf.space"
 INPUT_RESOLUTION = 2048          # the model works on a 2048 x 2048 canvas
 PAD_COLOR = (127, 127, 127)      # same padding colour as the Space (mean 0.5)
-USER_AGENT = "unlimited-svg-inkscape/0.1"
+USER_AGENT = "unlimited-svg-inkscape/" + __version__
 
 
 class SpaceError(Exception):
