@@ -228,7 +228,7 @@ coloca el resultado en la esquina superior izquierda de la capa actual.
 
 | Opción | Por defecto | Qué hace |
 |---|---|---|
-| **Temperatura** | 0,0 | Lo libre que dibuja el modelo. Los valores bajos dan formas limpias y predecibles; los altos funcionan mejor con fotos. |
+| **Temperatura** | 0,3 | Lo libre que dibuja el modelo. Los valores bajos dan formas más limpias y predecibles, pero con 0 o casi 0 el modelo puede quedarse atascado repitiéndose. Los altos funcionan mejor con fotos. |
 | **Máximo de tokens en total** | 8192 | Cuántos tokens nuevos puede generar una ejecución (hasta 30000). Las imágenes complejas necesitan más. Un resultado incompleto se puede continuar en otra ejecución. |
 | **Tokens por llamada a la GPU** | 2048 | Solo para el Space de Hugging Face. Cuánto genera cada llamada a la GPU. Cada llamada reserva tiempo de GPU según este valor. Bájalo si Hugging Face rechaza la duración pedida. |
 | **Recortar al contorno de la imagen** | Activado | Recorta el resultado al contorno de la imagen y oculta lo que el modelo dibuje en el relleno. |

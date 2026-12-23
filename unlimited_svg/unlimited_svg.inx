@@ -9,7 +9,7 @@
       <label>Redraws the selected images as editable SVG with the Unlimited-SVG model. The result is placed above each image, as a group. To continue an incomplete result, select its group and click Apply again.</label>
       <param name="temperature" type="float" min="0.0" max="1.0" precision="2"
              gui-text="Temperature"
-             gui-description="0–0.3 for logos, diagrams and charts; 0.5–0.8 for photos.">0.0</param>
+             gui-description="About 0.3–0.5 for logos, diagrams and charts; 0.5–0.8 for photos. Avoid 0: the model can get stuck repeating itself.">0.3</param>
       <param name="max_tokens" type="int" min="256" max="30000"
              gui-text="Maximum total tokens"
              gui-description="New tokens per run. Complex images need more; an incomplete result can be continued in a later run.">8192</param>

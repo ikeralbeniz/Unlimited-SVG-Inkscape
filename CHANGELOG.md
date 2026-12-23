@@ -2,6 +2,8 @@
 
 ## 0.2.0 — 2026-12-24
 
+- The default **Temperature** is now 0.3 instead of 0, which could make the model repeat
+  itself endlessly.
 - Documentation: running llama.cpp on macOS, Windows and Linux, the tested MacBook Air M1
   setup, and the live preview.
 - **Repetition loops are stopped.** When the model keeps writing the same text (common at

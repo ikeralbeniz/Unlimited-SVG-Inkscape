@@ -56,7 +56,7 @@ class UnlimitedSVG(inkex.EffectExtension):
         pars.add_argument("--api_key", default="")
         pars.add_argument("--model", default="Unlimited-SVG")
         pars.add_argument("--image_file", default="")
-        pars.add_argument("--temperature", type=float, default=0.0)
+        pars.add_argument("--temperature", type=float, default=0.3)
         pars.add_argument("--max_tokens", type=int, default=8192)
         pars.add_argument("--tokens_per_call", type=int, default=2048)
         pars.add_argument("--clip", type=inkex.Boolean, default=True)

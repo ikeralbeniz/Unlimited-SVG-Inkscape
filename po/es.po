@@ -21,8 +21,8 @@ msgid "Temperature"
 msgstr "Temperatura"
 
 #: unlimited_svg/unlimited_svg.inx
-msgid "0–0.3 for logos, diagrams and charts; 0.5–0.8 for photos."
-msgstr "0–0,3 para logos, diagramas y gráficos; 0,5–0,8 para fotos."
+msgid "About 0.3–0.5 for logos, diagrams and charts; 0.5–0.8 for photos. Avoid 0: the model can get stuck repeating itself."
+msgstr "De 0,3 a 0,5 más o menos para logos, diagramas y gráficos; de 0,5 a 0,8 para fotos. Evita el 0: el modelo puede quedarse atascado repitiéndose."
 
 #: unlimited_svg/unlimited_svg.inx
 msgid "Maximum total tokens"

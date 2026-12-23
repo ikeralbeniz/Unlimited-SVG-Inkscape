@@ -481,7 +481,7 @@ def main(argv):
     ap.add_argument("--api-key", default="", help=_("API key of the OpenAI-compatible server"))
     ap.add_argument("--model", default="Unlimited-SVG",
                     help=_("model name on the OpenAI-compatible server"))
-    ap.add_argument("--temperature", type=float, default=0.0)
+    ap.add_argument("--temperature", type=float, default=0.3)
     ap.add_argument("--max-tokens", type=int, default=8192)
     ap.add_argument("--tokens-per-call", type=int, default=2048)
     ap.add_argument("--resume", metavar="PARTIAL_SVG",

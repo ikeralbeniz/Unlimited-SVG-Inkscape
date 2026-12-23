@@ -228,7 +228,7 @@ places the result at the top-left corner of the current layer.
 
 | Option | Default | What it does |
 |---|---|---|
-| **Temperature** | 0.0 | How freely the model draws. Low values give clean, predictable shapes; higher values work better for photos. |
+| **Temperature** | 0.3 | How freely the model draws. Lower values give cleaner, more predictable shapes, but at 0 or nearly 0 the model can get stuck repeating itself. Higher values work better for photos. |
 | **Maximum total tokens** | 8192 | How many new tokens one run may generate (up to 30000). Complex images need more. An incomplete result can be continued in a later run. |
 | **Tokens per GPU call** | 2048 | Hugging Face Space only. How much each GPU call generates. Each call reserves GPU time according to this value. Lower it if Hugging Face rejects the requested duration. |
 | **Clip to the image outline** | On | Clips the result to the image's outline, hiding anything the model draws in the padding. |
