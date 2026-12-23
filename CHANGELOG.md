@@ -2,6 +2,8 @@
 
 ## 0.2.0 — 2026-12-23
 
+- Documentation: running llama.cpp on macOS, Windows and Linux, the tested MacBook Air M1
+  setup, and the live preview.
 - **Repetition loops are stopped.** When the model keeps writing the same text (common at
   temperature 0), the generation stops, the repetition is removed and the message suggests
   a higher temperature, instead of spending every token and returning an empty group.

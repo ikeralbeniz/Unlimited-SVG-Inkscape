@@ -210,7 +210,8 @@ archivo de preferencias (`preferences.xml`). Si eso te preocupa, usa el archivo 
 2. Selecciona una o varias imágenes en el lienzo.
 3. Abre **Extensiones → Unlimited-SVG → Vectorizar imagen…** y ve a la pestaña
    **Vectorizar**.
-4. Ajusta la **Temperatura**: 0–0,3 para logos, diagramas y gráficos; 0,5–0,8 para fotos.
+4. Ajusta la **Temperatura**: de 0,3 a 0,5 más o menos para logos, diagramas y gráficos, y
+   de 0,5 a 0,8 para fotos. Evita el 0: el modelo puede quedarse atascado repitiéndose.
 5. Pulsa **Aplicar** y espera. Inkscape se queda bloqueado mientras trabaja, sin barra de
    progreso. Una imagen sencilla tarda segundos; una compleja puede tardar varios minutos.
 
@@ -234,6 +235,33 @@ coloca el resultado en la esquina superior izquierda de la capa actual.
 | **Ocultar la imagen original** | Desactivado | Oculta la imagen original después de vectorizarla. No la borra. |
 | **Mostrar el progreso en el navegador** | Desactivado | Abre una página local (servida solo en 127.0.0.1) que redibuja cada 1,5 s el SVG recibido hasta ahora, junto a la original. Inkscape solo recibe el resultado al final. El servidor de la página se cierra cuando termina la extensión. |
 | **Archivo** | — | Un archivo de imagen para vectorizar cuando no hay nada seleccionado. |
+
+### Ver el progreso (vista previa en directo)
+
+Mientras la extensión trabaja, Inkscape espera y solo muestra el resultado al final. Para
+ver cómo se dibuja el SVG, marca **Mostrar el progreso en el navegador** en la pestaña
+**Vectorizar** (viene desmarcada). Después, al pulsar **Aplicar**:
+
+1. Tu navegador se abre con una página que muestra la imagen original a la izquierda y el
+   SVG recibido hasta ahora a la derecha. Se actualiza cada 1,5 segundos e indica cuántos KB
+   han llegado y cuánto tiempo lleva. Si seleccionas varias imágenes, cada una tiene su
+   propia página.
+2. Al terminar, la página dice cómo ha ido: **✔ Completo** (el resultado ya está en
+   Inkscape), **⚠ Incompleto** (continúalo desde Inkscape) o **⚠ Se ha detenido por un
+   error**. El último dibujo se queda en la página, que después avisa de que la extensión
+   ha terminado. Puedes cerrarla.
+
+Lo que muestra la página es el SVG parcial preparado para verse: la forma que se está
+escribiendo en ese momento puede verse cortada, y se completa al llegar más texto.
+
+La vista previa es la forma más fácil de juzgar una ejecución pronto. Si el dibujo va mal, o
+la misma forma sigue creciendo sin que aparezca nada nuevo, cancela la ejecución en Inkscape
+y vuelve a probar con otra **Temperatura**. Al cancelar se descarta esa ejecución: no se
+inserta nada.
+
+La página la sirve la propia extensión, solo en `127.0.0.1` (tu propio ordenador, en un
+puerto al azar), desde una carpeta temporal que se borra cuando termina la extensión. No se
+envía nada a ningún otro sitio. Funciona con los dos backends.
 
 ### Imágenes complejas: resultados incompletos
 
@@ -324,29 +352,104 @@ total**, y **Tokens por llamada a la GPU** no se usa. La petición es igual que 
 `continue_final_message` de vLLM. Este backend se ha probado con llama.cpp (abajo), pero aún
 no con un vLLM real, así que avisa si encuentras algún problema.
 
-#### En un Mac con Apple Silicon (llama.cpp)
+#### llama.cpp en tu propio ordenador (macOS, Windows, Linux)
 
-vLLM no funciona en Apple Silicon, pero llama.cpp sí, y usa la GPU del Mac (Metal). Esta
-configuración se ha probado con la extensión en un MacBook Air M1: unos 61 tokens por
-segundo, así que un logo sencillo tarda segundos y una ilustración compleja, unos minutos.
-El servidor puede ser otro Mac de tu red.
+[llama.cpp](https://github.com/ggml-org/llama.cpp) funciona en macOS, Windows y Linux, con la
+CPU o con la mayoría de las GPU. El modelo es pequeño (3B parámetros, de los que unos 0,5B
+trabajan en cada token), así que se puede usar incluso sin GPU. Los archivos del modelo y el
+comando del servidor son los mismos en todos los sistemas; solo cambia la instalación. El
+servidor puede estar en el mismo ordenador que Inkscape o en otro de tu red.
+
+**1. Instala llama.cpp.** Usa una versión reciente: leer imágenes (`--mmproj`) es una
+función bastante nueva.
+
+| Sistema | Cómo instalarlo | Funciona con |
+|---|---|---|
+| macOS, Apple Silicon (M1 a M4) | `brew install llama.cpp` | GPU (Metal) |
+| macOS, Intel | `brew install llama.cpp` | CPU: arráncalo con `--n-gpu-layers 0` |
+| Windows 10/11 | `winget install llama.cpp`, o un zip de la [página de releases](https://github.com/ggml-org/llama.cpp/releases): `cpu`, `cuda` (NVIDIA) o `vulkan` (AMD, Intel o NVIDIA) | CPU o GPU |
+| Linux | [Homebrew](https://brew.sh) (`brew install llama.cpp`), un zip `ubuntu` de la página de releases (CPU o Vulkan), o [compilarlo](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md) con CUDA o ROCm | CPU o GPU |
+| Docker (cualquiera) | Imagen `ghcr.io/ggml-org/llama.cpp:server`, o `:server-cuda` / `:server-vulkan` | CPU o GPU |
+
+**2. Descarga el modelo.** Los mismos dos archivos en todos los sistemas, unos 4 GB en total
+(también puedes descargarlos con el navegador):
 
 ```bash
-brew install llama.cpp
 mkdir -p ~/models/unlimited-svg && cd ~/models/unlimited-svg
 curl -LO https://huggingface.co/markldn/Unlimited-SVG-GGUF/resolve/main/Unlimited-SVG-Q8_0.gguf
 curl -LO https://huggingface.co/markldn/Unlimited-SVG-GGUF/resolve/main/mmproj-Unlimited-SVG-F16.gguf
+```
 
+En Windows, ejecuta las mismas líneas en PowerShell como `curl.exe -LO …`, en una carpeta
+como `%USERPROFILE%\models\unlimited-svg`.
+
+**3. Arranca el servidor**, desde la carpeta con los dos archivos.
+
+macOS y Linux:
+
+```bash
 llama-server -m Unlimited-SVG-Q8_0.gguf --mmproj mmproj-Unlimited-SVG-F16.gguf \
   --ctx-size 32768 --n-gpu-layers 999 --parallel 1 \
   --alias Unlimited-SVG --host 0.0.0.0 --port 10000 --api-key <elige-una-clave>
 ```
 
-Los dos archivos ocupan unos 4 GB. `--host 0.0.0.0` permite que otros ordenadores de tu red
-lo usen; quítalo para usarlo solo desde el mismo Mac (entonces la **URL del servidor** es
-`http://127.0.0.1:10000/v1`). `--api-key` impide que otros de la red lo usen. En la pestaña
-**Cuenta** usa los valores de la tabla de arriba, con la dirección del Mac en **URL del
-servidor** (por ejemplo `http://192.168.1.132:10000/v1`).
+Windows (PowerShell o Símbolo del sistema, en una sola línea):
+
+```bat
+llama-server -m Unlimited-SVG-Q8_0.gguf --mmproj mmproj-Unlimited-SVG-F16.gguf --ctx-size 32768 --n-gpu-layers 999 --parallel 1 --alias Unlimited-SVG --host 0.0.0.0 --port 10000 --api-key <elige-una-clave>
+```
+
+| Opción | Para qué |
+|---|---|
+| `--mmproj` | La parte del modelo que ve la imagen. Sin ella el servidor no puede ver la imagen. |
+| `--ctx-size 32768` | El contexto completo del modelo. Las imágenes complejas necesitan decenas de miles de tokens. |
+| `--n-gpu-layers 999` | Carga el modelo entero en la GPU. Usa `0` para usar solo la CPU. |
+| `--parallel 1` | Una petición cada vez, con todo el contexto para ella. |
+| `--alias Unlimited-SVG` | El nombre que hay que poner en **Nombre del modelo**. |
+| `--host 0.0.0.0` | Acepta otros ordenadores de tu red. Quítalo para usar el servidor solo desde el mismo ordenador (entonces la **URL del servidor** es `http://127.0.0.1:10000/v1`). |
+| `--api-key` | Impide que lo use cualquier otro de tu red. Pon la misma clave en **Clave de API**. |
+
+Deja libres al menos 8 GB de memoria (RAM, o memoria de vídeo si usas GPU). El servidor
+escribe `server is listening on http://0.0.0.0:10000` cuando está listo.
+
+**4. Permítelo en el cortafuegos** (solo para usarlo desde otro ordenador). La primera vez,
+macOS pregunta si `llama-server` puede aceptar conexiones entrantes, y el Firewall de
+Windows Defender pregunta algo parecido: permítelo en redes privadas. En Linux, abre el
+puerto 10000 si usas cortafuegos (`sudo ufw allow 10000/tcp`).
+
+**5. Conecta Inkscape.** En la pestaña **Cuenta** usa los valores de la tabla de arriba, con
+la dirección del servidor en **URL del servidor**. Pulsa **Aplicar** con la pestaña
+**Cuenta** abierta: la extensión lista los modelos del servidor y dice si `Unlimited-SVG`
+está entre ellos. Desde un terminal,
+`curl -H "Authorization: Bearer <tu-clave>" http://<dirección>:10000/v1/models` hace la
+misma comprobación.
+
+Con esta extensión solo se ha probado la configuración de Apple Silicon de abajo. Los demás
+sistemas usan el mismo servidor de llama.cpp y deberían funcionar igual, pero aún no se han
+probado, y con CPU va más lento. Cuéntanos qué tal te va.
+
+##### Ejemplo: la configuración probada en un MacBook Air M1
+
+Un MacBook Air M1 (2020) de la red local sirve el modelo, e Inkscape funciona en otro
+ordenador (un iMac Intel). El Mac tiene la dirección `192.168.1.132`.
+
+1. En el MacBook: los pasos 1 a 3 de arriba, con `brew install llama.cpp` y el comando de
+   macOS. Permite las conexiones entrantes cuando macOS lo pregunte.
+2. Mantén el MacBook enchufado y despierto mientras lo uses. Arrancar el servidor como
+   `caffeinate -i llama-server …` evita que entre en reposo.
+3. En Inkscape, en el iMac, en la pestaña **Cuenta**:
+
+   | Campo | Valor |
+   |---|---|
+   | **Backend** | **Servidor compatible con OpenAI (vLLM, llama.cpp)** |
+   | **URL del servidor** | `http://192.168.1.132:10000/v1` |
+   | **Clave de API** | La clave que pusiste en `--api-key` |
+   | **Nombre del modelo** | `Unlimited-SVG` |
+
+Escribe unos 45 a 60 tokens por segundo. Un logo tarda unos minutos y una ilustración
+compleja, más. Usa una temperatura de 0,3 a 0,5 más o menos: con 0 o casi 0 el modelo tiende
+a quedarse atascado repitiéndose (ver *Bucles de repetición* arriba) y los resultados no
+fueron mejores.
 
 Con `--parallel 1` el servidor atiende **una petición a la vez**: si dos personas (o dos
 ventanas de Inkscape) envían imágenes a la vez, la segunda espera. Si el servidor no envía
