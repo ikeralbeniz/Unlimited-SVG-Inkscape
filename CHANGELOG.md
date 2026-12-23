@@ -7,7 +7,13 @@
   click **Apply** again, even days later, to resume from where it stopped.
 - **OpenAI-compatible backend.** New **Backend** option in the **Account** tab to use your
   own `vllm serve` server (Baidu's documented setup) instead of the Hugging Face Space, with
-  **Server URL**, **API key** and **Model name** fields. Tested against a mock server only.
+  **Server URL**, **API key** and **Model name** fields. Tested with llama.cpp's
+  `llama-server` on an Apple M1 (about 61 tokens/s); see the README for the setup. Not yet
+  tested against a real vLLM server.
+- The OpenAI-compatible backend gives up after 5 minutes without data, keeping the partial
+  SVG, instead of leaving Inkscape waiting forever.
+- Every result message now starts with ✔ *SVG complete* or ⚠ *SVG INCOMPLETE*, since
+  Inkscape's own "completed, loading result" only means the script has finished.
 - **`preserveAspectRatio="slice"`** is now handled: the result lines up with the visible
   part of the image and is clipped to the image box.
 - Stops cleanly when the model's context (about 32,000 tokens) is full, instead of asking

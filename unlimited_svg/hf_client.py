@@ -286,8 +286,12 @@ class OpenAIClient(_HTTPClient):
     """An OpenAI-compatible server, such as Baidu's documented `vllm serve`."""
 
     MAX_TOKENS = 30000      # Baidu's client asks for at most this many tokens
+    # Seconds without receiving anything before giving up. A server busy with
+    # another request (llama-server --parallel 1) or one that dropped a queued
+    # request would otherwise leave Inkscape waiting forever.
+    IDLE_TIMEOUT = 300
 
-    def __init__(self, base_url, api_key="", model="Unlimited-SVG", timeout=6000):
+    def __init__(self, base_url, api_key="", model="Unlimited-SVG", timeout=IDLE_TIMEOUT):
         super().__init__(base_url, api_key, timeout)
         self.model = model or "Unlimited-SVG"
         self.rejected_401 = _("The server rejected the API key (401).")
@@ -345,6 +349,11 @@ class OpenAIClient(_HTTPClient):
         except SpaceError as exc:
             exc.partial = svg
             raise
+        except TimeoutError as exc:
+            raise SpaceError(_("The server sent nothing for {seconds} seconds. It may be busy "
+                               "with another request, or it dropped this one. What was received "
+                               "so far has been kept.").format(seconds=self.timeout),
+                             partial=svg) from exc
         except (OSError, ValueError) as exc:
             raise SpaceError(_("The connection to the server was interrupted: {error}")
                              .format(error=exc), partial=svg) from exc

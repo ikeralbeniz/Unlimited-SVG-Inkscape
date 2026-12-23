@@ -61,16 +61,16 @@ msgid "Backend"
 msgstr "Backend"
 
 #: unlimited_svg/unlimited_svg.inx
-msgid "Where the model runs: a Hugging Face Space (Baidu's, by default) or your own OpenAI-compatible server, such as vllm serve."
-msgstr "Dónde se ejecuta el modelo: un Space de Hugging Face (el de Baidu, por defecto) o tu propio servidor compatible con OpenAI, como vllm serve."
+msgid "Where the model runs: a Hugging Face Space (Baidu's, by default) or your own OpenAI-compatible server, such as vllm serve or llama-server."
+msgstr "Dónde se ejecuta el modelo: un Space de Hugging Face (el de Baidu, por defecto) o tu propio servidor compatible con OpenAI, como vllm serve o llama-server."
 
 #: unlimited_svg/unlimited_svg.inx
 msgid "Hugging Face Space"
 msgstr "Space de Hugging Face"
 
 #: unlimited_svg/unlimited_svg.inx
-msgid "OpenAI-compatible server (vLLM)"
-msgstr "Servidor compatible con OpenAI (vLLM)"
+msgid "OpenAI-compatible server (vLLM, llama.cpp)"
+msgstr "Servidor compatible con OpenAI (vLLM, llama.cpp)"
 
 #: unlimited_svg/unlimited_svg.inx
 msgid "Server URL"
@@ -80,7 +80,7 @@ msgstr "URL del servidor"
 msgid "Hugging Face Space: https://baidu-unlimited-svg.hf.space or your own duplicate. OpenAI-compatible server: its /v1 address, for example http://127.0.0.1:10000/v1"
 msgstr "Space de Hugging Face: https://baidu-unlimited-svg.hf.space o tu propio duplicado. Servidor compatible con OpenAI: su dirección /v1, por ejemplo http://127.0.0.1:10000/v1"
 
-#: unlimited_svg/hf_client.py:379 unlimited_svg/unlimited_svg.inx
+#: unlimited_svg/hf_client.py:388 unlimited_svg/unlimited_svg.inx
 msgid "Hugging Face token"
 msgstr "Token de Hugging Face"
 
@@ -97,16 +97,16 @@ msgid "API key"
 msgstr "Clave de API"
 
 #: unlimited_svg/unlimited_svg.inx
-msgid "Only if your server requires one (vllm serve --api-key). Stored as plain text in Inkscape's preferences."
-msgstr "Solo si tu servidor la pide (vllm serve --api-key). Se guarda en texto plano en las preferencias de Inkscape."
+msgid "Only if your server requires one (--api-key). Stored as plain text in Inkscape's preferences."
+msgstr "Solo si tu servidor la pide (--api-key). Se guarda en texto plano en las preferencias de Inkscape."
 
 #: unlimited_svg/unlimited_svg.inx
 msgid "Model name"
 msgstr "Nombre del modelo"
 
 #: unlimited_svg/unlimited_svg.inx
-msgid "The name the server gives the model (vllm serve --served-model-name)."
-msgstr "El nombre que el servidor da al modelo (vllm serve --served-model-name)."
+msgid "The name the server gives the model (vllm --served-model-name, llama-server --alias)."
+msgstr "El nombre que el servidor da al modelo (vllm --served-model-name, llama-server --alias)."
 
 #: unlimited_svg/unlimited_svg.inx
 msgid "Pressing Apply with this tab open only checks the connection: the drawing is not changed."
@@ -166,93 +166,98 @@ msgstr "Respuesta inesperada del Space: {response!r}"
 msgid "The Space returned an error: {error}"
 msgstr "El Space devolvió un error: {error}"
 
-#: unlimited_svg/hf_client.py:293
+#: unlimited_svg/hf_client.py:297
 msgid "The server rejected the API key (401)."
 msgstr "El servidor ha rechazado la clave de API (401)."
 
-#: unlimited_svg/hf_client.py:334
+#: unlimited_svg/hf_client.py:338
 #, python-brace-format
 msgid "The server returned an error: {error}"
 msgstr "El servidor devolvió un error: {error}"
 
-#: unlimited_svg/hf_client.py:349
+#: unlimited_svg/hf_client.py:353
+#, python-brace-format
+msgid "The server sent nothing for {seconds} seconds. It may be busy with another request, or it dropped this one. What was received so far has been kept."
+msgstr "El servidor no ha enviado nada en {seconds} segundos. Puede que esté ocupado con otra petición o que haya descartado esta. Se ha conservado lo recibido hasta ahora."
+
+#: unlimited_svg/hf_client.py:358
 #, python-brace-format
 msgid "The connection to the server was interrupted: {error}"
 msgstr "Se ha cortado la conexión con el servidor: {error}"
 
-#: unlimited_svg/hf_client.py:361
+#: unlimited_svg/hf_client.py:370
 msgid "Set 'Server URL' to your OpenAI-compatible server, for example http://127.0.0.1:10000/v1"
 msgstr "Pon en «URL del servidor» la dirección de tu servidor compatible con OpenAI, por ejemplo http://127.0.0.1:10000/v1"
 
-#: unlimited_svg/hf_client.py:373
+#: unlimited_svg/hf_client.py:382
 msgid "Vectorize an image with Unlimited-SVG."
 msgstr "Vectoriza una imagen con Unlimited-SVG."
 
-#: unlimited_svg/hf_client.py:378
+#: unlimited_svg/hf_client.py:387
 msgid "server URL (default: Baidu's Space)"
 msgstr "URL del servidor (por defecto: el Space de Baidu)"
 
-#: unlimited_svg/hf_client.py:380
+#: unlimited_svg/hf_client.py:389
 msgid "API key of the OpenAI-compatible server"
 msgstr "clave de API del servidor compatible con OpenAI"
 
-#: unlimited_svg/hf_client.py:382
+#: unlimited_svg/hf_client.py:391
 msgid "model name on the OpenAI-compatible server"
 msgstr "nombre del modelo en el servidor compatible con OpenAI"
 
-#: unlimited_svg/hf_client.py:387
+#: unlimited_svg/hf_client.py:396
 msgid "continue from a partial SVG saved by an earlier run"
 msgstr "continuar desde un SVG parcial guardado en una ejecución anterior"
 
-#: unlimited_svg/hf_client.py:388
+#: unlimited_svg/hf_client.py:397
 msgid "only check the connection"
 msgstr "solo comprobar la conexión"
 
-#: unlimited_svg/hf_client.py:396 unlimited_svg/unlimited_svg.py:122
+#: unlimited_svg/hf_client.py:405 unlimited_svg/unlimited_svg.py:122
 #, python-brace-format
 msgid "Models on the server: {models}"
 msgstr "Modelos en el servidor: {models}"
 
-#: unlimited_svg/hf_client.py:400
+#: unlimited_svg/hf_client.py:409
 #, python-brace-format
 msgid "Token: from {source}"
 msgstr "Token: de {source}"
 
-#: unlimited_svg/hf_client.py:402
+#: unlimited_svg/hf_client.py:411
 msgid "Token: none (anonymous per-IP quota)"
 msgstr "Token: ninguno (cuota anónima por IP)"
 
-#: unlimited_svg/hf_client.py:403 unlimited_svg/unlimited_svg.py:136
+#: unlimited_svg/hf_client.py:412 unlimited_svg/unlimited_svg.py:136
 #, python-brace-format
 msgid "Hugging Face account: {account}"
 msgstr "Cuenta de Hugging Face: {account}"
 
-#: unlimited_svg/hf_client.py:404
+#: unlimited_svg/hf_client.py:413
 #, python-brace-format
 msgid "The Space sees: {info}"
 msgstr "El Space ve: {info}"
 
-#: unlimited_svg/hf_client.py:414
+#: unlimited_svg/hf_client.py:423
 #, python-brace-format
 msgid "  call {calls}: {tokens} tokens"
 msgstr "  llamada {calls}: {tokens} tokens"
 
-#: unlimited_svg/hf_client.py:417
+#: unlimited_svg/hf_client.py:426
 #, python-brace-format
 msgid "Error: {error}"
 msgstr "Error: {error}"
 
-#: unlimited_svg/hf_client.py:421
+#: unlimited_svg/hf_client.py:430
 #, python-brace-format
 msgid "Partial SVG saved to {path}"
 msgstr "SVG parcial guardado en {path}"
 
-#: unlimited_svg/hf_client.py:425
+#: unlimited_svg/hf_client.py:434
 #, python-brace-format
 msgid "Saved {path} ({info})"
 msgstr "Guardado {path} ({info})"
 
-#: unlimited_svg/hf_client.py:427
+#: unlimited_svg/hf_client.py:436
 #, python-brace-format
 msgid "The SVG is incomplete. Continue it with: --resume {path}"
 msgstr "El SVG ha quedado incompleto. Continúalo con: --resume {path}"

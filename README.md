@@ -165,7 +165,7 @@ Open **Extensions → Unlimited-SVG → Vectorize image…** and go to the **Acc
 | **Backend** | Where the model runs. Leave **Hugging Face Space** unless you run your own server (see [Using another endpoint](#using-another-endpoint)). |
 | **Server URL** | The address of that backend. Leave the default, `https://baidu-unlimited-svg.hf.space`, to use Baidu's Space. |
 | **Hugging Face token** | Your `hf_…` token. Used only with the **Hugging Face Space** backend. |
-| **API key**, **Model name** | Only for an [OpenAI-compatible server](#option-b-your-own-openai-compatible-server-vllm). Leave them as they are otherwise. |
+| **API key**, **Model name** | Only for an [OpenAI-compatible server](#option-b-your-own-openai-compatible-server-vllm-or-llamacpp). Leave them as they are otherwise. |
 
 **Check that it works:** click **Apply** with the **Account** tab open. The drawing is not
 changed. With the Hugging Face Space backend, the extension shows:
@@ -290,7 +290,7 @@ A copy must keep **the same API as the official Space**:
 | `GET /gradio_api/call/generate/{event_id}` (streamed) | Receiving the SVG |
 | `GET /api/whoami` | Only for the connection check |
 
-### Option B: your own OpenAI-compatible server (vLLM)
+### Option B: your own OpenAI-compatible server (vLLM or llama.cpp)
 
 If you have a suitable NVIDIA GPU, you can run the model yourself with the `vllm serve`
 setup from [Baidu's README](https://github.com/baidu/Unlimited-SVG). It is x86-64 Linux with
@@ -302,7 +302,7 @@ the **Account** tab:
 
 | Field | Value |
 |---|---|
-| **Backend** | **OpenAI-compatible server (vLLM)** |
+| **Backend** | **OpenAI-compatible server (vLLM, llama.cpp)** |
 | **Server URL** | The server's `/v1` address, for example `http://127.0.0.1:10000/v1` |
 | **API key** | Only if you started the server with `--api-key` |
 | **Model name** | The `--served-model-name`, `Unlimited-SVG` in Baidu's command |
@@ -311,7 +311,38 @@ With this backend, each run is a single request of up to **Maximum total tokens*
 **Tokens per GPU call** is ignored. The request matches Baidu's `infer_vllm.py`: the image
 padded to 2048 × 2048 as PNG plus the `<image> SVG:` prompt. To continue an incomplete
 result, the extension uses vLLM's `continue_final_message` option. This backend has been
-tested only against a mock server, not a real vLLM server, so please report any problem.
+tested against llama.cpp (below) but not yet against a real vLLM server, so please report any
+problem.
+
+#### On a Mac with Apple Silicon (llama.cpp)
+
+vLLM does not run on Apple Silicon, but llama.cpp does, using the Mac's GPU (Metal). This
+setup has been tested with this extension on a MacBook Air M1: about 61 tokens per second,
+so a simple logo takes seconds and a complex illustration a few minutes. The server can be
+a different Mac on your network.
+
+```bash
+brew install llama.cpp
+mkdir -p ~/models/unlimited-svg && cd ~/models/unlimited-svg
+curl -LO https://huggingface.co/markldn/Unlimited-SVG-GGUF/resolve/main/Unlimited-SVG-Q8_0.gguf
+curl -LO https://huggingface.co/markldn/Unlimited-SVG-GGUF/resolve/main/mmproj-Unlimited-SVG-F16.gguf
+
+llama-server -m Unlimited-SVG-Q8_0.gguf --mmproj mmproj-Unlimited-SVG-F16.gguf \
+  --ctx-size 32768 --n-gpu-layers 999 --parallel 1 \
+  --alias Unlimited-SVG --host 0.0.0.0 --port 10000 --api-key <choose-a-key>
+```
+
+The two files take about 4 GB. `--host 0.0.0.0` lets other computers on your network use
+it; leave it out to use it only from the same Mac (then **Server URL** is
+`http://127.0.0.1:10000/v1`). `--api-key` stops anyone else on the network from using it.
+In the **Account** tab use the values in the table above, with the Mac's address in
+**Server URL** (for example `http://192.168.1.132:10000/v1`).
+
+With `--parallel 1` the server handles **one request at a time**: if two people (or two
+Inkscape windows) send images at once, the second one waits. If the server sends nothing for
+5 minutes, the extension gives up, keeps what it received and tells you; continue the
+result later.
+
 
 ## Limitations
 
@@ -327,7 +358,7 @@ tested only against a mock server, not a real vLLM server, so please report any 
   limits and API do not depend on this project.
 - **Privacy**: your images are uploaded to the backend you configure, which by default is
   Baidu's Space on Hugging Face. Do not use it with images you cannot share with third
-  parties, or use [your own server](#option-b-your-own-openai-compatible-server-vllm).
+  parties, or use [your own server](#option-b-your-own-openai-compatible-server-vllm-or-llamacpp).
 - **Token storage**: a token or API key typed into the **Account** tab is stored as plain
   text in Inkscape's preferences.
 - **Inkscape blocks while it works**: there is no progress bar.

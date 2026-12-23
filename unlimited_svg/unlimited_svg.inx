@@ -25,9 +25,9 @@
     </page>
     <page name="account" gui-text="Account">
       <param name="backend" type="optiongroup" appearance="combo" gui-text="Backend"
-             gui-description="Where the model runs: a Hugging Face Space (Baidu's, by default) or your own OpenAI-compatible server, such as vllm serve.">
+             gui-description="Where the model runs: a Hugging Face Space (Baidu's, by default) or your own OpenAI-compatible server, such as vllm serve or llama-server.">
         <option value="hf_space">Hugging Face Space</option>
-        <option value="openai">OpenAI-compatible server (vLLM)</option>
+        <option value="openai">OpenAI-compatible server (vLLM, llama.cpp)</option>
       </param>
       <param name="space_url" type="string" gui-text="Server URL"
              gui-description="Hugging Face Space: https://baidu-unlimited-svg.hf.space or your own duplicate. OpenAI-compatible server: its /v1 address, for example http://127.0.0.1:10000/v1">https://baidu-unlimited-svg.hf.space</param>
@@ -38,9 +38,9 @@
       <separator/>
       <label appearance="header">OpenAI-compatible server</label>
       <param name="api_key" type="string" gui-text="API key"
-             gui-description="Only if your server requires one (vllm serve --api-key). Stored as plain text in Inkscape's preferences."></param>
+             gui-description="Only if your server requires one (--api-key). Stored as plain text in Inkscape's preferences."></param>
       <param name="model" type="string" gui-text="Model name"
-             gui-description="The name the server gives the model (vllm serve --served-model-name).">Unlimited-SVG</param>
+             gui-description="The name the server gives the model (vllm --served-model-name, llama-server --alias).">Unlimited-SVG</param>
       <separator/>
       <label>Pressing Apply with this tab open only checks the connection: the drawing is not changed.</label>
     </page>
