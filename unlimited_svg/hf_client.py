@@ -6,6 +6,7 @@ Also usable from the terminal:
 
     python3 hf_client.py image.png output.svg [--temperature 0.2] [--whoami]
 """
+import base64
 import io
 import json
 import os
@@ -18,10 +19,11 @@ import uuid
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i18n import _  # noqa: E402
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 DEFAULT_SPACE_URL = "https://baidu-unlimited-svg.hf.space"
 INPUT_RESOLUTION = 2048          # the model works on a 2048 x 2048 canvas
+PROMPT = "<image> SVG:"
 PAD_COLOR = (127, 127, 127)      # same padding colour as the Space (mean 0.5)
 USER_AGENT = "unlimited-svg-inkscape/" + __version__
 
@@ -78,12 +80,12 @@ def ssl_context():
 # Image preparation
 # --------------------------------------------------------------------------
 
-def prepare_image(data):
-    """Turn image bytes into the 2048 x 2048 JPEG the model expects.
+def prepare_image(data, fmt="JPEG"):
+    """Turn image bytes into the 2048 x 2048 image the model expects.
 
-    Returns (jpeg_bytes, (width, height)) where the size is the source image's
-    pixel size. The image is centred on a grey square, like the Space does, so
-    the SVG's square canvas maps onto that padded square.
+    Returns (image_bytes, (width, height)) where the size is the source image's
+    pixel size. The image is centred on a grey square, like Baidu's own clients
+    do, so the SVG's square canvas maps onto that padded square.
     """
     try:
         from PIL import Image, ImageOps
@@ -101,15 +103,24 @@ def prepare_image(data):
         white = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
         img = Image.alpha_composite(white, rgba)
     img = img.convert("RGB")
-    square = ImageOps.pad(img, (INPUT_RESOLUTION, INPUT_RESOLUTION), color=PAD_COLOR)
+    square = ImageOps.pad(img, (INPUT_RESOLUTION, INPUT_RESOLUTION),
+                          method=Image.BICUBIC, color=PAD_COLOR)
     out = io.BytesIO()
-    square.save(out, "JPEG", quality=95)
+    if fmt == "PNG":
+        square.save(out, "PNG")
+    else:
+        square.save(out, "JPEG", quality=95)
     return out.getvalue(), size
 
 
 # --------------------------------------------------------------------------
-# Space client
+# Backends
 # --------------------------------------------------------------------------
+
+BACKEND_SPACE = "hf_space"
+BACKEND_OPENAI = "openai"
+MIN_USEFUL_LIMIT = 16     # a call allowed fewer tokens than this means the context is full
+
 
 def _friendly(message):
     """Add a hint to the Space's most common errors."""
@@ -122,14 +133,17 @@ def _friendly(message):
     return message
 
 
-class SpaceClient:
-    def __init__(self, base_url=DEFAULT_SPACE_URL, token="", timeout=330):
-        self.base_url = (base_url or DEFAULT_SPACE_URL).rstrip("/")
+class _HTTPClient:
+    """Shared HTTP plumbing: TLS, bearer auth and error messages."""
+
+    rejected_401 = ""
+
+    def __init__(self, base_url, token="", timeout=330):
+        self.base_url = base_url.rstrip("/")
         self.token = token or ""
         self.timeout = timeout
         self.context = ssl_context()
 
-    # -- low level ---------------------------------------------------------
     def _open(self, url, data=None, headers=None):
         hdrs = {"User-Agent": USER_AGENT}
         if self.token:
@@ -141,8 +155,7 @@ class SpaceClient:
         except urllib.error.HTTPError as exc:
             body = exc.read().decode("utf-8", "replace")[:500]
             if exc.code == 401:
-                raise SpaceError(_("Hugging Face rejected the token (401). Check that it "
-                                   "is correct and has not expired.")) from exc
+                raise SpaceError(self.rejected_401) from exc
             raise SpaceError(_("HTTP {code} at {url}: {body}").format(
                 code=exc.code, url=url, body=body)) from exc
         except urllib.error.URLError as exc:
@@ -152,6 +165,20 @@ class SpaceClient:
     def _json(self, url, data=None, headers=None):
         with self._open(url, data, headers) as resp:
             return json.load(resp)
+
+    @staticmethod
+    def _info(size, produced, calls, svg, context_full=False):
+        return {"size": size, "tokens": produced, "calls": calls,
+                "complete": "</svg>" in svg, "context_full": context_full}
+
+
+class SpaceClient(_HTTPClient):
+    """Baidu's Hugging Face Space (or a duplicate), through its Gradio API."""
+
+    def __init__(self, base_url=DEFAULT_SPACE_URL, token="", timeout=330):
+        super().__init__(base_url or DEFAULT_SPACE_URL, token, timeout)
+        self.rejected_401 = _("Hugging Face rejected the token (401). Check that it "
+                              "is correct and has not expired.")
 
     # -- account -----------------------------------------------------------
     def hf_account(self):
@@ -216,12 +243,16 @@ class SpaceClient:
                     yield obj
 
     def vectorize(self, image_bytes, temperature=0.0, max_tokens=8192,
-                  tokens_per_call=2048, progress=None):
-        """Return (svg_text, info). Long SVGs are finished over several calls."""
+                  tokens_per_call=2048, progress=None, start_svg=""):
+        """Return (svg_text, info). Long SVGs are finished over several calls.
+
+        With start_svg, generation resumes from that partial SVG. max_tokens
+        counts only the new tokens of this run.
+        """
         jpeg, size = prepare_image(image_bytes)
         server_path = self.upload(jpeg)
-        svg, produced, calls = "", 0, 0
-        while produced < max_tokens:
+        svg, produced, calls, context_full = start_svg or "", 0, 0, False
+        while produced < max_tokens and "</svg>" not in svg:
             ask = max(1, min(tokens_per_call, max_tokens - produced))
             done = None
             try:
@@ -236,15 +267,98 @@ class SpaceClient:
             calls += 1
             if done is None:
                 break
-            produced += int(done.get("tokens", 0))
+            got, limit = int(done.get("tokens", 0)), int(done.get("limit", 0))
+            produced += got
             if progress:
                 progress(calls, produced)
-            hit_limit = int(done.get("tokens", 0)) >= int(done.get("limit", 0))
-            if "</svg>" in svg or not hit_limit or not done.get("tokens"):
+            if limit < min(ask, MIN_USEFUL_LIMIT):
+                context_full = True     # the server had no room left for more tokens
                 break
-        info = {"size": size, "tokens": produced, "calls": calls,
-                "complete": "</svg>" in svg}
-        return svg, info
+            if not got or got < limit:
+                break                   # the model stopped by itself
+        return svg, self._info(size, produced, calls, svg, context_full)
+
+
+class OpenAIClient(_HTTPClient):
+    """An OpenAI-compatible server, such as Baidu's documented `vllm serve`."""
+
+    MAX_TOKENS = 30000      # Baidu's client asks for at most this many tokens
+
+    def __init__(self, base_url, api_key="", model="Unlimited-SVG", timeout=6000):
+        super().__init__(base_url, api_key, timeout)
+        self.model = model or "Unlimited-SVG"
+        self.rejected_401 = _("The server rejected the API key (401).")
+
+    def models(self):
+        """Model names the server offers (used to check the connection)."""
+        data = self._json(self.base_url + "/models")
+        return [m.get("id") for m in data.get("data", [])]
+
+    def vectorize(self, image_bytes, temperature=0.0, max_tokens=8192,
+                  tokens_per_call=0, progress=None, start_svg=""):
+        """Return (svg_text, info) from one streamed chat completion."""
+        png, size = prepare_image(image_bytes, fmt="PNG")
+        url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+        messages = [{"role": "user", "content": [
+            {"type": "image_url", "image_url": {"url": url}},
+            {"type": "text", "text": PROMPT},
+        ]}]
+        body = {
+            "model": self.model, "messages": messages, "stream": True,
+            "temperature": float(temperature), "top_p": 1, "top_k": 0,
+            "repetition_penalty": 1,
+            "max_tokens": int(max(1, min(max_tokens, self.MAX_TOKENS))),
+            "stream_options": {"include_usage": True},
+        }
+        if start_svg:
+            # vLLM: resume the open assistant message instead of starting a new one.
+            messages.append({"role": "assistant", "content": start_svg})
+            body.update(continue_final_message=True, add_generation_prompt=False)
+        svg, produced, finish, exact = start_svg or "", 0, None, None
+        try:
+            with self._open(self.base_url + "/chat/completions", json.dumps(body).encode(),
+                            {"Content-Type": "application/json",
+                             "Accept": "text/event-stream"}) as resp:
+                for raw in resp:
+                    line = raw.decode("utf-8", "replace").strip()
+                    if not line.startswith("data:"):
+                        continue
+                    data = line[5:].strip()
+                    if data == "[DONE]":
+                        break
+                    chunk = json.loads(data)
+                    if chunk.get("error"):
+                        raise SpaceError(_("The server returned an error: {error}").format(
+                            error=chunk["error"]))
+                    usage = chunk.get("usage") or {}
+                    if usage.get("completion_tokens"):
+                        exact = int(usage["completion_tokens"])
+                    for choice in chunk.get("choices") or []:
+                        text = (choice.get("delta") or {}).get("content") or ""
+                        if text:
+                            svg += text
+                            produced += 1
+                        finish = choice.get("finish_reason") or finish
+        except SpaceError as exc:
+            exc.partial = svg
+            raise
+        except (OSError, ValueError) as exc:
+            raise SpaceError(_("The connection to the server was interrupted: {error}")
+                             .format(error=exc), partial=svg) from exc
+        produced = exact if exact is not None else produced
+        if progress:
+            progress(1, produced)
+        return svg, self._info(size, produced, 1, svg)
+
+
+def make_client(backend, url, token="", api_key="", model=""):
+    """Build the client for the configured backend."""
+    if backend == BACKEND_OPENAI:
+        if not url or "hf.space" in url:
+            raise SpaceError(_("Set 'Server URL' to your OpenAI-compatible server, for "
+                               "example http://127.0.0.1:10000/v1"))
+        return OpenAIClient(url, api_key, model)
+    return SpaceClient(url or DEFAULT_SPACE_URL, token)
 
 
 # --------------------------------------------------------------------------
@@ -256,31 +370,46 @@ def main(argv):
     ap = argparse.ArgumentParser(description=_("Vectorize an image with Unlimited-SVG."))
     ap.add_argument("image", nargs="?")
     ap.add_argument("output", nargs="?", default="output.svg")
-    ap.add_argument("--token", default="")
-    ap.add_argument("--space-url", default=DEFAULT_SPACE_URL)
+    ap.add_argument("--backend", choices=(BACKEND_SPACE, BACKEND_OPENAI), default=BACKEND_SPACE)
+    ap.add_argument("--url", "--space-url", dest="url", default="",
+                    help=_("server URL (default: Baidu's Space)"))
+    ap.add_argument("--token", default="", help=_("Hugging Face token"))
+    ap.add_argument("--api-key", default="", help=_("API key of the OpenAI-compatible server"))
+    ap.add_argument("--model", default="Unlimited-SVG",
+                    help=_("model name on the OpenAI-compatible server"))
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--max-tokens", type=int, default=8192)
     ap.add_argument("--tokens-per-call", type=int, default=2048)
-    ap.add_argument("--whoami", action="store_true", help=_("only check the token"))
+    ap.add_argument("--resume", metavar="PARTIAL_SVG",
+                    help=_("continue from a partial SVG saved by an earlier run"))
+    ap.add_argument("--whoami", action="store_true", help=_("only check the connection"))
     args = ap.parse_args(argv)
 
     token, source = find_token(args.token)
-    client = SpaceClient(args.space_url, token)
-    if token:
-        print(_("Token: from {source}").format(source=source))
-    else:
-        print(_("Token: none (anonymous per-IP quota)"))
-    if args.whoami or not args.image:
-        print(_("Hugging Face account: {account}").format(account=client.hf_account()))
-        print(_("The Space sees: {info}").format(info=client.whoami()))
-        return 0
-    with open(args.image, "rb") as fh:
-        data = fh.read()
     try:
+        client = make_client(args.backend, args.url, token, args.api_key, args.model)
+        if args.whoami or not args.image:
+            if isinstance(client, OpenAIClient):
+                print(_("Models on the server: {models}").format(
+                    models=", ".join(client.models())))
+                return 0
+            if token:
+                print(_("Token: from {source}").format(source=source))
+            else:
+                print(_("Token: none (anonymous per-IP quota)"))
+            print(_("Hugging Face account: {account}").format(account=client.hf_account()))
+            print(_("The Space sees: {info}").format(info=client.whoami()))
+            return 0
+        with open(args.image, "rb") as fh:
+            data = fh.read()
+        start = ""
+        if args.resume:
+            with open(args.resume, encoding="utf-8") as fh:
+                start = fh.read()
         svg, info = client.vectorize(
             data, args.temperature, args.max_tokens, args.tokens_per_call,
             progress=lambda c, t: print(_("  call {calls}: {tokens} tokens").format(
-                calls=c, tokens=t)))
+                calls=c, tokens=t)), start_svg=start)
     except SpaceError as exc:
         print(_("Error: {error}").format(error=exc), file=sys.stderr)
         if exc.partial:
@@ -291,6 +420,9 @@ def main(argv):
     with open(args.output, "w", encoding="utf-8") as fh:
         fh.write(svg)
     print(_("Saved {path} ({info})").format(path=args.output, info=info))
+    if not info["complete"]:
+        print(_("The SVG is incomplete. Continue it with: --resume {path}").format(
+            path=args.output))
     return 0
 
 

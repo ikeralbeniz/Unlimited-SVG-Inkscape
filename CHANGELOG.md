@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.0 — 2026-12-23
+
+- **Continue incomplete results.** When a complex image runs out of tokens or GPU quota,
+  the partial SVG is saved inside its group, marked *(incomplete)*. Select the group and
+  click **Apply** again, even days later, to resume from where it stopped.
+- **OpenAI-compatible backend.** New **Backend** option in the **Account** tab to use your
+  own `vllm serve` server (Baidu's documented setup) instead of the Hugging Face Space, with
+  **Server URL**, **API key** and **Model name** fields. Tested against a mock server only.
+- **`preserveAspectRatio="slice"`** is now handled: the result lines up with the visible
+  part of the image and is clipped to the image box.
+- Stops cleanly when the model's context (about 32,000 tokens) is full, instead of asking
+  for one token at a time.
+- The menu item is now **Vectorize image…**, since the model no longer has to run in the
+  cloud.
+- Command line: `--backend`, `--url`, `--api-key`, `--model` and `--resume`.
+- Fixed: an embedded SVG image crashed the extension instead of showing a message.
+
 ## 0.1.0 — 2026-12-23
 
 First release.

@@ -88,7 +88,7 @@ On Linux, distribution packages of Inkscape use the system's Python. If the exte
 
 Close Inkscape completely (on macOS, **Inkscape → Quit Inkscape** or ⌘Q, not only the
 window) and open it again. The extension appears in
-**Extensions → Unlimited-SVG → Vectorize image (cloud)…**. If it does not, check that
+**Extensions → Unlimited-SVG → Vectorize image…**. If it does not, check that
 `unlimited_svg.inx` is directly inside `extensions/unlimited_svg/`.
 
 ### Install from source (for development)
@@ -117,7 +117,7 @@ mklink /J "%APPDATA%\inkscape\extensions\unlimited_svg" "%CD%\unlimited_svg"
 
 - **Update**: delete the `unlimited_svg` folder from the user extensions folder, unzip the
   new version in its place and restart Inkscape. If you installed from source, run
-  `git pull` instead. Your settings (token, Space URL) are kept, because Inkscape stores
+  `git pull` instead. Your settings (token, server URL) are kept, because Inkscape stores
   them in its preferences, not in the extension folder.
 - **Uninstall**: delete the `unlimited_svg` folder and restart Inkscape. To also remove the
   token from Inkscape's preferences, clear the **Hugging Face token** field in the
@@ -157,22 +157,27 @@ including how long until it renews (about 24 hours).
 
 ## 4. Configure the extension (Account tab)
 
-Open **Extensions → Unlimited-SVG → Vectorize image (cloud)…** and go to the **Account**
-tab (**Cuenta** if Inkscape is in Spanish).
+Open **Extensions → Unlimited-SVG → Vectorize image…** and go to the **Account** tab
+(**Cuenta** if Inkscape is in Spanish).
 
 | Field | What to put in it |
 |---|---|
-| **Hugging Face token** | Your `hf_…` token. |
-| **Space URL** | The server that runs the model. Leave the default, `https://baidu-unlimited-svg.hf.space`, unless you have your own instance (see [Using another endpoint](#using-another-endpoint)). |
+| **Backend** | Where the model runs. Leave **Hugging Face Space** unless you run your own server (see [Using another endpoint](#using-another-endpoint)). |
+| **Server URL** | The address of that backend. Leave the default, `https://baidu-unlimited-svg.hf.space`, to use Baidu's Space. |
+| **Hugging Face token** | Your `hf_…` token. Used only with the **Hugging Face Space** backend. |
+| **API key**, **Model name** | Only for an [OpenAI-compatible server](#option-b-your-own-openai-compatible-server-vllm). Leave them as they are otherwise. |
 
 **Check that it works:** click **Apply** with the **Account** tab open. The drawing is not
-changed. The extension shows:
+changed. With the Hugging Face Space backend, the extension shows:
 
 - **Hugging Face account**: your user name, if the token is valid.
 - **The Space identifies the request as**: the account the GPU time is charged to. If it
   says *anonymous*, the token is not reaching ZeroGPU and you are using the IP quota.
 
-Inkscape remembers both fields between sessions.
+With an OpenAI-compatible server, it shows the models the server offers, and warns you if
+**Model name** is not among them.
+
+Inkscape remembers all these fields between sessions.
 
 ### Other places for the token
 
@@ -203,7 +208,7 @@ instead.
 1. Import or paste an image into your document (**File → Import…**). Embedded and linked
    images both work.
 2. Select one or more images on the canvas.
-3. Open **Extensions → Unlimited-SVG → Vectorize image (cloud)…** and go to the
+3. Open **Extensions → Unlimited-SVG → Vectorize image…** and go to the
    **Vectorize** tab.
 4. Set the **Temperature**: 0–0.3 for logos, diagrams and charts; 0.5–0.8 for photos.
 5. Click **Apply** and wait. Inkscape is blocked while it works, without a progress bar.
@@ -212,7 +217,8 @@ instead.
 The result is placed **above each image**, as a group named `Unlimited-SVG: <image name>`,
 with the same position, size, rotation and scale as the original. Ungroup it or enter the
 group to edit the shapes. When it finishes, a message shows how many tokens and GPU calls
-it used, and warns you if the SVG was cut short.
+it used, and tells you if the SVG is incomplete (see
+[Complex images](#complex-images-incomplete-results)).
 
 If nothing is selected, the extension uses the image chosen in the **File** field and
 places the result at the top-left corner of the current layer.
@@ -222,51 +228,108 @@ places the result at the top-left corner of the current layer.
 | Option | Default | What it does |
 |---|---|---|
 | **Temperature** | 0.0 | How freely the model draws. Low values give clean, predictable shapes; higher values work better for photos. |
-| **Maximum total tokens** | 8192 | The maximum size of the SVG. If the message says the SVG is incomplete, raise it (up to 30000). |
-| **Tokens per GPU call** | 2048 | How much each GPU call generates. Each call reserves GPU time according to this value. Lower it if Hugging Face rejects the requested duration. |
+| **Maximum total tokens** | 8192 | How many new tokens one run may generate (up to 30000). Complex images need more. An incomplete result can be continued in a later run. |
+| **Tokens per GPU call** | 2048 | Hugging Face Space only. How much each GPU call generates. Each call reserves GPU time according to this value. Lower it if Hugging Face rejects the requested duration. |
 | **Clip to the image outline** | On | Clips the result to the image's outline, hiding anything the model draws in the padding. |
 | **Hide the original image** | Off | Hides the source image after vectorizing. It is not deleted. |
 | **File** | — | An image file to vectorize when nothing is selected. |
 
+### Complex images: incomplete results
+
+The model writes the SVG token by token, and a detailed image (a photo, a busy
+illustration) can need tens of thousands of tokens. A run then stops before the SVG is
+finished, either because it reached **Maximum total tokens** or because your GPU quota ran
+out. **Nothing is lost**:
+
+1. The extension inserts what it has so far, as a group labelled
+   `Unlimited-SVG: <image name> (incomplete)`. The partial SVG is saved inside that group,
+   so it survives saving and reopening the document.
+2. To continue, **select that group** (not the image) and click **Apply** again. The
+   extension resumes from where it stopped and replaces the group with the longer result.
+   You can do this later, for example the next day when your quota has renewed.
+3. Repeat until the group is no longer marked *(incomplete)*.
+
+Keep the source image in the document: continuing needs it. If you select both the image
+and its incomplete group, the extension continues the group instead of starting again.
+
+There is a hard limit: the model's context holds about **32,000 tokens**, including about
+1,000 for the image. If an SVG reaches it, the extension tells you that it cannot be
+continued. To get a complete result with fewer tokens:
+
+- Crop the image to the part you need, or split it into pieces and vectorize each one.
+- Reduce detail in an image editor first (fewer colours, less noise or texture). Inkscape
+  filters do not help: the extension reads the image's original pixels.
+
+Each run costs GPU time from your daily quota. On a free account, a complex image may take
+several days of quota; a PRO account or [your own server](#using-another-endpoint) is
+faster.
+
 ## Using another endpoint
 
 The official Space belongs to Baidu, not to this project. **Baidu can change its API,
-limit it, or take it down at any time**, and the extension would stop working. That is why
-**Space URL** can be changed in the **Account** tab. You can point it at your own instance:
+limit it, or take it down at any time**, and the extension would stop working with it. That
+is why the **Account** tab lets you choose another **Backend** and **Server URL**. There are
+two options.
+
+### Option A: your own copy of the Space
 
 1. Open the official Space and choose **⋮ → Duplicate this Space**.
 2. Pick the hardware: ZeroGPU, or a paid GPU billed by Hugging Face. Check Hugging Face's
    current pricing and conditions for each option.
-3. Put your Space's URL in **Space URL**. It looks like `https://<user>-<space-name>.hf.space`.
-   If you make the Space private, your token must have access to it. A read token from the
-   same account does.
+3. In the **Account** tab, keep **Backend** set to **Hugging Face Space** and put your
+   Space's URL in **Server URL**. It looks like `https://<user>-<space-name>.hf.space`. If
+   you make the Space private, your token must have access to it. A read token from the same
+   account does.
 
-Any endpoint you use must expose **the same API as the official Space**:
+A copy must keep **the same API as the official Space**:
 
 | Endpoint | Used for |
 |---|---|
 | `POST /gradio_api/upload` | Uploading the image |
 | `POST /gradio_api/call/v2/generate` with `image_path`, `temperature`, `max_tokens`, `partial_svg` | Starting the generation |
 | `GET /gradio_api/call/generate/{event_id}` (streamed) | Receiving the SVG |
-| `GET /api/whoami` | Only for the token check |
+| `GET /api/whoami` | Only for the connection check |
 
-The OpenAI-compatible server that Baidu documents for vLLM uses a different API, and the
-extension **does not support it** yet.
+### Option B: your own OpenAI-compatible server (vLLM)
+
+If you have a suitable NVIDIA GPU, you can run the model yourself with the `vllm serve`
+setup from [Baidu's README](https://github.com/baidu/Unlimited-SVG). It is x86-64 Linux with
+a BF16-capable GPU. The server can run on another machine on your network. There is no
+quota, and your images do not leave your network.
+
+Baidu's command serves the model as `Unlimited-SVG` at `http://127.0.0.1:10000/v1`. Then, in
+the **Account** tab:
+
+| Field | Value |
+|---|---|
+| **Backend** | **OpenAI-compatible server (vLLM)** |
+| **Server URL** | The server's `/v1` address, for example `http://127.0.0.1:10000/v1` |
+| **API key** | Only if you started the server with `--api-key` |
+| **Model name** | The `--served-model-name`, `Unlimited-SVG` in Baidu's command |
+
+With this backend, each run is a single request of up to **Maximum total tokens**, and
+**Tokens per GPU call** is ignored. The request matches Baidu's `infer_vllm.py`: the image
+padded to 2048 × 2048 as PNG plus the `<image> SVG:` prompt. To continue an incomplete
+result, the extension uses vLLM's `continue_final_message` option. This backend has been
+tested only against a mock server, not a real vLLM server, so please report any problem.
 
 ## Limitations
 
-- **Access**: it needs an internet connection and a Hugging Face account and token to work
-  properly. Without a token, the anonymous quota runs out after one or two images.
+- **Access**: with the default backend it needs an internet connection and a Hugging Face
+  account and token to work properly. Without a token, the anonymous quota runs out after
+  one or two images.
 - **Quota**: every call uses GPU time from your daily ZeroGPU quota. Complex images take
-  several calls. If the quota runs out halfway through an image, the extension inserts the
-  part of the SVG it has received.
+  several calls, and sometimes several days of quota. If a run stops halfway, the partial
+  result can be [continued later](#complex-images-incomplete-results).
+- **Model context**: an SVG can have about 32,000 tokens at most. Very detailed images may
+  never finish; crop or simplify them.
 - **Third-party service**: the default endpoint is Baidu's Space. Its availability, speed,
   limits and API do not depend on this project.
-- **Privacy**: your images are uploaded to the Space you configure, which by default is
-  Baidu's on Hugging Face. Do not use it with images you cannot share with third parties,
-  or point it at your own instance.
-- **Token storage**: a token typed into the **Account** tab is stored as plain text in
-  Inkscape's preferences.
+- **Privacy**: your images are uploaded to the backend you configure, which by default is
+  Baidu's Space on Hugging Face. Do not use it with images you cannot share with third
+  parties, or use [your own server](#option-b-your-own-openai-compatible-server-vllm).
+- **Token storage**: a token or API key typed into the **Account** tab is stored as plain
+  text in Inkscape's preferences.
 - **Inkscape blocks while it works**: there is no progress bar.
 
 ## Troubleshooting
@@ -278,7 +341,12 @@ extension **does not support it** yet.
 | *Hugging Face rejected the token (401)* | The token is wrong, revoked or expired. Create a new one. |
 | *The Space identifies the request as: anonymous* | The token is not reaching ZeroGPU. Check that it is a **Read** token and that it is in the **Account** tab or the token file. |
 | *Cannot find the image file* | The image is linked to a file that has moved. Save the document next to the image or embed it (**Extensions → Images → Embed Images**). |
-| *Could not connect to …* | Check your internet connection and **Space URL**. The Space may be down or restarting. |
+| *Could not connect to …* | Check your internet connection and **Server URL**. The Space or server may be down or restarting. |
+| *The SVG is incomplete* | Select the `(incomplete)` group and click **Apply** again. See [Complex images](#complex-images-incomplete-results). |
+| *The model has used up its whole context* | The SVG cannot grow any more. Crop, split or simplify the image. |
+| *Cannot continue …: its source image is no longer in the document* | Continuing needs the original image. Undo its deletion or import it again and vectorize it from scratch. |
+| *Set 'Server URL' to your OpenAI-compatible server* | You chose the OpenAI-compatible backend but the URL is still Baidu's Space. Put your server's `/v1` address. |
+| *The server rejected the API key (401)* | Check **API key** against the server's `--api-key`. |
 
 ## Command line
 
@@ -289,6 +357,9 @@ file):
 ```bash
 python3 unlimited_svg/hf_client.py --whoami                 # check the token
 python3 unlimited_svg/hf_client.py photo.png photo.svg --temperature 0.5
+python3 unlimited_svg/hf_client.py photo.png more.svg --resume photo.svg   # continue an incomplete SVG
+python3 unlimited_svg/hf_client.py photo.png photo.svg \
+  --backend openai --url http://127.0.0.1:10000/v1         # your own vLLM server
 ```
 
 On Windows, use `py` instead of `python3`.
@@ -296,8 +367,9 @@ On Windows, use `py` instead of `python3`.
 ## How it works
 
 - The image is prepared on your computer. Transparency is flattened onto white, and the
-  image is centred on a grey 2048 × 2048 square, which is what the model expects. It is then
-  uploaded to the Space and sent to its `/generate` endpoint.
+  image is centred on a grey 2048 × 2048 square, which is what the model expects. With the
+  Hugging Face Space backend it is uploaded to the Space and sent to its `/generate`
+  endpoint; with an OpenAI-compatible server it is sent as a chat completion.
 - Each call reserves about 120 s of GPU time at most. Long SVGs are finished over several
   calls by sending what has been generated so far (`partial_svg`), up to
   **Maximum total tokens**.

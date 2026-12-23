@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension"
                     translationdomain="unlimited_svg">
-  <name>Vectorize image (cloud)</name>
+  <name>Vectorize image</name>
   <id>unlimited_svg.vectorize</id>
 
   <param name="tab" type="notebook">
     <page name="vectorize" gui-text="Vectorize">
-      <label>Redraws the selected images as editable SVG with the Unlimited-SVG model, which runs on Hugging Face. The result is placed above each image, as a group.</label>
+      <label>Redraws the selected images as editable SVG with the Unlimited-SVG model. The result is placed above each image, as a group. To continue an incomplete result, select its group and click Apply again.</label>
       <param name="temperature" type="float" min="0.0" max="1.0" precision="2"
              gui-text="Temperature"
              gui-description="0–0.3 for logos, diagrams and charts; 0.5–0.8 for photos.">0.0</param>
       <param name="max_tokens" type="int" min="256" max="30000"
              gui-text="Maximum total tokens"
-             gui-description="Maximum size of the SVG. Complex images need more.">8192</param>
+             gui-description="New tokens per run. Complex images need more; an incomplete result can be continued in a later run.">8192</param>
       <param name="tokens_per_call" type="int" min="256" max="8192"
              gui-text="Tokens per GPU call"
-             gui-description="Each call reserves GPU time according to this value. Lower it if Hugging Face rejects the requested duration.">2048</param>
+             gui-description="Hugging Face Space only. Each call reserves GPU time according to this value. Lower it if Hugging Face rejects the requested duration.">2048</param>
       <param name="clip" type="bool" gui-text="Clip to the image outline">true</param>
       <param name="hide_original" type="bool" gui-text="Hide the original image">false</param>
       <separator/>
@@ -24,10 +24,25 @@
              gui-text="File (when nothing is selected)"></param>
     </page>
     <page name="account" gui-text="Account">
+      <param name="backend" type="optiongroup" appearance="combo" gui-text="Backend"
+             gui-description="Where the model runs: a Hugging Face Space (Baidu's, by default) or your own OpenAI-compatible server, such as vllm serve.">
+        <option value="hf_space">Hugging Face Space</option>
+        <option value="openai">OpenAI-compatible server (vLLM)</option>
+      </param>
+      <param name="space_url" type="string" gui-text="Server URL"
+             gui-description="Hugging Face Space: https://baidu-unlimited-svg.hf.space or your own duplicate. OpenAI-compatible server: its /v1 address, for example http://127.0.0.1:10000/v1">https://baidu-unlimited-svg.hf.space</param>
+      <separator/>
+      <label appearance="header">Hugging Face Space</label>
       <param name="hf_token" type="string" gui-text="Hugging Face token"
              gui-description="Leave it empty to use HF_TOKEN or ~/.cache/huggingface/token. Inkscape stores whatever you type here as plain text in its preferences."></param>
-      <param name="space_url" type="string" gui-text="Space URL">https://baidu-unlimited-svg.hf.space</param>
-      <label>Pressing Apply with this tab open only checks the token: the drawing is not changed.</label>
+      <separator/>
+      <label appearance="header">OpenAI-compatible server</label>
+      <param name="api_key" type="string" gui-text="API key"
+             gui-description="Only if your server requires one (vllm serve --api-key). Stored as plain text in Inkscape's preferences."></param>
+      <param name="model" type="string" gui-text="Model name"
+             gui-description="The name the server gives the model (vllm serve --served-model-name).">Unlimited-SVG</param>
+      <separator/>
+      <label>Pressing Apply with this tab open only checks the connection: the drawing is not changed.</label>
     </page>
   </param>
 
