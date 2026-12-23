@@ -200,7 +200,11 @@ class UnlimitedSVG(inkex.EffectExtension):
         if live:
             state = "complete" if "</svg>" in svg_text else (
                 "error" if error is not None else "incomplete")
-            live.finish(state, svg_text, str(error) if error is not None else "")
+            message = str(error) if error is not None else ""
+            if info is not None and info.get("loop"):
+                message = _("The model got stuck repeating the same thing. Try a higher "
+                            "temperature.")
+            live.finish(state, svg_text, message)
 
         root = self.parse_result(svg_text, label)
         outer = self.build_group(root, label, pixel_size, img)
@@ -240,6 +244,13 @@ class UnlimitedSVG(inkex.EffectExtension):
                 tokens=info["tokens"], calls=info["calls"])
         if complete:
             self.msg(_("✔ '{label}': SVG complete ({stats}).").format(label=label, stats=stats))
+            return
+        if info is not None and info.get("loop"):
+            self.msg(_("⚠ '{label}': SVG INCOMPLETE. The model got stuck repeating the same "
+                       "thing, so it was stopped and the repetition removed. Raise "
+                       "'Temperature' (for example to 0.3) and click Apply again: with the "
+                       "group '{group}' selected to continue it, or with the image selected "
+                       "to start over.").format(label=label, group=outer.label))
             return
         if info is not None and info.get("context_full"):
             self.msg(_("⚠ '{label}': SVG INCOMPLETE, and it cannot be continued: the model "
@@ -317,7 +328,7 @@ class UnlimitedSVG(inkex.EffectExtension):
             raise inkex.AbortExtension(
                 _("The model did not return an SVG for '{label}'. It starts like "
                   "this:\n{start}").format(label=label, start=svg_text[:300]))
-        text = svg_text[start:]
+        text = hf_client.close_partial_svg(svg_text[start:])
         parser = etree.XMLParser(recover=True, huge_tree=True)
         root = etree.fromstring(text.encode("utf-8"), parser)
         if root is None:

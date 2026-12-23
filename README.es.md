@@ -254,6 +254,14 @@ No borres la imagen original del documento: hace falta para continuar. Si selecc
 vez la imagen y su grupo incompleto, la extensión continúa el grupo en lugar de empezar de
 nuevo.
 
+**Bucles de repetición.** A veces el modelo se queda atascado escribiendo lo mismo una y
+otra vez, por ejemplo las mismas coordenadas dentro de una forma, y un logo sencillo agota
+todos sus tokens. Pasa sobre todo con temperatura 0. La extensión detecta cuándo el texto
+empieza a repetirse, detiene la generación, quita la repetición y te avisa. Sube la
+**Temperatura** a 0,3 más o menos y vuelve a intentarlo: continúa el grupo, o selecciona la
+imagen para empezar de nuevo. Un SVG cortado conserva la forma que estaba dibujando, hasta
+su último comando completo.
+
 Hay un límite fijo: el contexto del modelo admite unos **32.000 tokens**, de los que la
 imagen ocupa unos 1.000. Si un SVG llega a ese límite, la extensión avisa de que no se puede
 continuar. Para conseguir un resultado completo con menos tokens:

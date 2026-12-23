@@ -88,7 +88,7 @@ msgstr "URL del servidor"
 msgid "Hugging Face Space: https://baidu-unlimited-svg.hf.space or your own duplicate. OpenAI-compatible server: its /v1 address, for example http://127.0.0.1:10000/v1"
 msgstr "Space de Hugging Face: https://baidu-unlimited-svg.hf.space o tu propio duplicado. Servidor compatible con OpenAI: su dirección /v1, por ejemplo http://127.0.0.1:10000/v1"
 
-#: unlimited_svg/hf_client.py:393 unlimited_svg/unlimited_svg.inx
+#: unlimited_svg/hf_client.py:480 unlimited_svg/unlimited_svg.inx
 msgid "Hugging Face token"
 msgstr "Token de Hugging Face"
 
@@ -138,172 +138,172 @@ msgstr "Hace falta Pillow (PIL) para preparar la imagen."
 msgid "Could not read the image: {error}"
 msgstr "No se pudo leer la imagen: {error}"
 
-#: unlimited_svg/hf_client.py:128
+#: unlimited_svg/hf_client.py:197
 msgid "The Hugging Face GPU quota (ZeroGPU) has run out. Use your HF token, wait until it renews, or lower 'Tokens per GPU call'."
 msgstr "Se ha agotado la cuota de GPU de Hugging Face (ZeroGPU). Usa tu token de HF, espera a que se renueve o baja «Tokens por llamada a la GPU»."
 
-#: unlimited_svg/hf_client.py:131
+#: unlimited_svg/hf_client.py:200
 msgid "The request asks for more GPU time than this account allows. Lower 'Tokens per GPU call' or use a token (PRO allows more)."
 msgstr "La petición pide más tiempo de GPU del que permite esta cuenta. Baja «Tokens por llamada a la GPU» o usa un token (PRO permite más)."
 
-#: unlimited_svg/hf_client.py:159
+#: unlimited_svg/hf_client.py:228
 #, python-brace-format
 msgid "HTTP {code} at {url}: {body}"
 msgstr "HTTP {code} en {url}: {body}"
 
-#: unlimited_svg/hf_client.py:162
+#: unlimited_svg/hf_client.py:231
 #, python-brace-format
 msgid "Could not connect to {url}: {reason}"
 msgstr "No se pudo conectar con {url}: {reason}"
 
-#: unlimited_svg/hf_client.py:180
+#: unlimited_svg/hf_client.py:249
 msgid "Hugging Face rejected the token (401). Check that it is correct and has not expired."
 msgstr "Hugging Face ha rechazado el token (401). Revisa que sea correcto y no haya caducado."
 
-#: unlimited_svg/hf_client.py:205
+#: unlimited_svg/hf_client.py:274
 msgid "The Space did not return the path of the uploaded image."
 msgstr "El Space no devolvió la ruta de la imagen subida."
 
-#: unlimited_svg/hf_client.py:220
+#: unlimited_svg/hf_client.py:289
 #, python-brace-format
 msgid "Unexpected response from the Space: {response!r}"
 msgstr "Respuesta inesperada del Space: {response!r}"
 
-#: unlimited_svg/hf_client.py:234
+#: unlimited_svg/hf_client.py:303
 #, python-brace-format
 msgid "The Space returned an error: {error}"
 msgstr "El Space devolvió un error: {error}"
 
-#: unlimited_svg/hf_client.py:300
+#: unlimited_svg/hf_client.py:380
 msgid "The server rejected the API key (401)."
 msgstr "El servidor ha rechazado la clave de API (401)."
 
-#: unlimited_svg/hf_client.py:341
+#: unlimited_svg/hf_client.py:422
 #, python-brace-format
 msgid "The server returned an error: {error}"
 msgstr "El servidor devolvió un error: {error}"
 
-#: unlimited_svg/hf_client.py:358
+#: unlimited_svg/hf_client.py:445
 #, python-brace-format
 msgid "The server sent nothing for {seconds} seconds. It may be busy with another request, or it dropped this one. What was received so far has been kept."
 msgstr "El servidor no ha enviado nada en {seconds} segundos. Puede que esté ocupado con otra petición o que haya descartado esta. Se ha conservado lo recibido hasta ahora."
 
-#: unlimited_svg/hf_client.py:363
+#: unlimited_svg/hf_client.py:450
 #, python-brace-format
 msgid "The connection to the server was interrupted: {error}"
 msgstr "Se ha cortado la conexión con el servidor: {error}"
 
-#: unlimited_svg/hf_client.py:375
+#: unlimited_svg/hf_client.py:462
 msgid "Set 'Server URL' to your OpenAI-compatible server, for example http://127.0.0.1:10000/v1"
 msgstr "Pon en «URL del servidor» la dirección de tu servidor compatible con OpenAI, por ejemplo http://127.0.0.1:10000/v1"
 
-#: unlimited_svg/hf_client.py:387
+#: unlimited_svg/hf_client.py:474
 msgid "Vectorize an image with Unlimited-SVG."
 msgstr "Vectoriza una imagen con Unlimited-SVG."
 
-#: unlimited_svg/hf_client.py:392
+#: unlimited_svg/hf_client.py:479
 msgid "server URL (default: Baidu's Space)"
 msgstr "URL del servidor (por defecto: el Space de Baidu)"
 
-#: unlimited_svg/hf_client.py:394
+#: unlimited_svg/hf_client.py:481
 msgid "API key of the OpenAI-compatible server"
 msgstr "clave de API del servidor compatible con OpenAI"
 
-#: unlimited_svg/hf_client.py:396
+#: unlimited_svg/hf_client.py:483
 msgid "model name on the OpenAI-compatible server"
 msgstr "nombre del modelo en el servidor compatible con OpenAI"
 
-#: unlimited_svg/hf_client.py:401
+#: unlimited_svg/hf_client.py:488
 msgid "continue from a partial SVG saved by an earlier run"
 msgstr "continuar desde un SVG parcial guardado en una ejecución anterior"
 
-#: unlimited_svg/hf_client.py:402
+#: unlimited_svg/hf_client.py:489
 msgid "only check the connection"
 msgstr "solo comprobar la conexión"
 
-#: unlimited_svg/hf_client.py:410 unlimited_svg/unlimited_svg.py:124
+#: unlimited_svg/hf_client.py:497 unlimited_svg/unlimited_svg.py:124
 #, python-brace-format
 msgid "Models on the server: {models}"
 msgstr "Modelos en el servidor: {models}"
 
-#: unlimited_svg/hf_client.py:414
+#: unlimited_svg/hf_client.py:501
 #, python-brace-format
 msgid "Token: from {source}"
 msgstr "Token: de {source}"
 
-#: unlimited_svg/hf_client.py:416
+#: unlimited_svg/hf_client.py:503
 msgid "Token: none (anonymous per-IP quota)"
 msgstr "Token: ninguno (cuota anónima por IP)"
 
-#: unlimited_svg/hf_client.py:417 unlimited_svg/unlimited_svg.py:138
+#: unlimited_svg/hf_client.py:504 unlimited_svg/unlimited_svg.py:138
 #, python-brace-format
 msgid "Hugging Face account: {account}"
 msgstr "Cuenta de Hugging Face: {account}"
 
-#: unlimited_svg/hf_client.py:418
+#: unlimited_svg/hf_client.py:505
 #, python-brace-format
 msgid "The Space sees: {info}"
 msgstr "El Space ve: {info}"
 
-#: unlimited_svg/hf_client.py:428
+#: unlimited_svg/hf_client.py:515
 #, python-brace-format
 msgid "  call {calls}: {tokens} tokens"
 msgstr "  llamada {calls}: {tokens} tokens"
 
-#: unlimited_svg/hf_client.py:431
+#: unlimited_svg/hf_client.py:518
 #, python-brace-format
 msgid "Error: {error}"
 msgstr "Error: {error}"
 
-#: unlimited_svg/hf_client.py:435
+#: unlimited_svg/hf_client.py:522
 #, python-brace-format
 msgid "Partial SVG saved to {path}"
 msgstr "SVG parcial guardado en {path}"
 
-#: unlimited_svg/hf_client.py:439
+#: unlimited_svg/hf_client.py:526
 #, python-brace-format
 msgid "Saved {path} ({info})"
 msgstr "Guardado {path} ({info})"
 
-#: unlimited_svg/hf_client.py:441
+#: unlimited_svg/hf_client.py:528
 #, python-brace-format
 msgid "The SVG is incomplete. Continue it with: --resume {path}"
 msgstr "El SVG ha quedado incompleto. Continúalo con: --resume {path}"
 
-#: unlimited_svg/preview.py:145
+#: unlimited_svg/preview.py:147
 msgid "Generating…"
 msgstr "Generando…"
 
-#: unlimited_svg/preview.py:146
+#: unlimited_svg/preview.py:148
 msgid "✔ Complete. The result is now in Inkscape."
 msgstr "✔ Completo. El resultado ya está en Inkscape."
 
-#: unlimited_svg/preview.py:147
+#: unlimited_svg/preview.py:149
 msgid "⚠ Incomplete. Continue it from Inkscape: select its group and click Apply again."
 msgstr "⚠ Incompleto. Continúalo desde Inkscape: selecciona su grupo y vuelve a pulsar «Aplicar»."
 
-#: unlimited_svg/preview.py:149
+#: unlimited_svg/preview.py:151
 msgid "⚠ Stopped with an error."
 msgstr "⚠ Se ha detenido por un error."
 
-#: unlimited_svg/preview.py:150
+#: unlimited_svg/preview.py:152
 msgid "The extension has finished or was stopped. Go back to Inkscape."
 msgstr "La extensión ha terminado o se ha detenido. Vuelve a Inkscape."
 
-#: unlimited_svg/preview.py:151
+#: unlimited_svg/preview.py:153
 #, python-brace-format
 msgid "{kb} KB received · {secs} s"
 msgstr "{kb} KB recibidos · {secs} s"
 
-#: unlimited_svg/preview.py:154
+#: unlimited_svg/preview.py:156
 msgid "Unlimited-SVG preview"
 msgstr "Vista previa de Unlimited-SVG"
 
-#: unlimited_svg/preview.py:156
+#: unlimited_svg/preview.py:158
 msgid "Original image"
 msgstr "Imagen original"
 
-#: unlimited_svg/preview.py:157
+#: unlimited_svg/preview.py:159
 msgid "SVG received so far"
 msgstr "SVG recibido hasta ahora"
 
@@ -367,46 +367,55 @@ msgstr "No encuentro el archivo de la imagen «{label}» ({href}). Guarda el doc
 msgid "no link"
 msgstr "sin enlace"
 
-#: unlimited_svg/unlimited_svg.py:239
+#: unlimited_svg/unlimited_svg.py:205
+msgid "The model got stuck repeating the same thing. Try a higher temperature."
+msgstr "El modelo se ha quedado atascado repitiendo lo mismo. Prueba con una temperatura más alta."
+
+#: unlimited_svg/unlimited_svg.py:243
 #, python-brace-format
 msgid "{tokens} tokens in {calls} call(s)"
 msgstr "{tokens} tokens en {calls} llamada(s)"
 
-#: unlimited_svg/unlimited_svg.py:242
+#: unlimited_svg/unlimited_svg.py:246
 #, python-brace-format
 msgid "✔ '{label}': SVG complete ({stats})."
 msgstr "✔ «{label}»: SVG completo ({stats})."
 
-#: unlimited_svg/unlimited_svg.py:245
+#: unlimited_svg/unlimited_svg.py:249
+#, python-brace-format
+msgid "⚠ '{label}': SVG INCOMPLETE. The model got stuck repeating the same thing, so it was stopped and the repetition removed. Raise 'Temperature' (for example to 0.3) and click Apply again: with the group '{group}' selected to continue it, or with the image selected to start over."
+msgstr "⚠ «{label}»: SVG INCOMPLETO. El modelo se ha quedado atascado repitiendo lo mismo, así que se ha detenido y se ha quitado la repetición. Sube la «Temperatura» (por ejemplo a 0,3) y vuelve a pulsar «Aplicar»: con el grupo «{group}» seleccionado para continuarlo, o con la imagen seleccionada para empezar de nuevo."
+
+#: unlimited_svg/unlimited_svg.py:256
 #, python-brace-format
 msgid "⚠ '{label}': SVG INCOMPLETE, and it cannot be continued: the model has used up its whole context (about 32,000 tokens). Crop, split or simplify the image."
 msgstr "⚠ «{label}»: SVG INCOMPLETO, y no se puede continuar: el modelo ha agotado todo su contexto (unos 32.000 tokens). Recorta, divide o simplifica la imagen."
 
-#: unlimited_svg/unlimited_svg.py:250
+#: unlimited_svg/unlimited_svg.py:261
 #, python-brace-format
 msgid "⚠ '{label}': SVG INCOMPLETE. The generation stopped with an error; what was received so far has been inserted."
 msgstr "⚠ «{label}»: SVG INCOMPLETO. La generación se ha detenido por un error; se ha insertado lo recibido hasta ahora."
 
-#: unlimited_svg/unlimited_svg.py:254
+#: unlimited_svg/unlimited_svg.py:265
 #, python-brace-format
 msgid "⚠ '{label}': SVG INCOMPLETE ({stats}): it reached 'Maximum total tokens'."
 msgstr "⚠ «{label}»: SVG INCOMPLETO ({stats}): se ha alcanzado el «Máximo de tokens en total»."
 
-#: unlimited_svg/unlimited_svg.py:256
+#: unlimited_svg/unlimited_svg.py:267
 #, python-brace-format
 msgid "To continue it, select the group '{group}' and click Apply again. You can raise 'Maximum total tokens' for each run."
 msgstr "Para continuarlo, selecciona el grupo «{group}» y vuelve a pulsar «Aplicar». Puedes subir «Máximo de tokens en total» para cada ejecución."
 
-#: unlimited_svg/unlimited_svg.py:274
+#: unlimited_svg/unlimited_svg.py:285
 msgid "(incomplete)"
 msgstr "(incompleto)"
 
-#: unlimited_svg/unlimited_svg.py:299
+#: unlimited_svg/unlimited_svg.py:310
 #, python-brace-format
 msgid "Cannot continue '{label}': its source image is no longer in the document."
 msgstr "No se puede continuar «{label}»: su imagen de origen ya no está en el documento."
 
-#: unlimited_svg/unlimited_svg.py:318
+#: unlimited_svg/unlimited_svg.py:329
 #, python-brace-format
 msgid ""
 "The model did not return an SVG for '{label}'. It starts like this:\n"
@@ -415,7 +424,7 @@ msgstr ""
 "El modelo no devolvió un SVG para «{label}». Empieza así:\n"
 "{start}"
 
-#: unlimited_svg/unlimited_svg.py:325
+#: unlimited_svg/unlimited_svg.py:336
 #, python-brace-format
 msgid "Could not parse the SVG for '{label}'."
 msgstr "No se pudo interpretar el SVG de «{label}»."

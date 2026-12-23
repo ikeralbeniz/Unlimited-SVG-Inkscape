@@ -121,6 +121,75 @@ BACKEND_SPACE = "hf_space"
 BACKEND_OPENAI = "openai"
 MIN_USEFUL_LIMIT = 16     # a call allowed fewer tokens than this means the context is full
 
+# Repetition loops. At low temperature the model can get stuck writing the same
+# text forever (for example the same coordinates inside one path), until it runs
+# out of tokens. Text that repeats exactly over this many characters is a loop.
+LOOP_MIN_CHARS = 2000
+LOOP_MAX_PERIOD = 800     # longest repeating unit that is looked for
+LOOP_MIN_REPEATS = 3
+LOOP_CHECK_EVERY = 500    # characters received between checks
+
+
+def find_loop(text):
+    """Where a repetition loop at the end of `text` should be cut, or -1.
+
+    The cut keeps one copy of the repeated unit, so that a repeated element
+    is still drawn once.
+    """
+    n = len(text)
+    for period in range(1, LOOP_MAX_PERIOD + 1):
+        span = max(LOOP_MIN_CHARS, period * LOOP_MIN_REPEATS)
+        if span + period > n:
+            break
+        if text[n - span:] == text[n - span - period:n - period]:
+            start = n - span - period
+            while start > 0 and text[start - 1] == text[start - 1 + period]:
+                start -= 1
+            return start + period
+    return -1
+
+
+class LoopWatch:
+    """Checks the growing SVG for a repetition loop every few hundred characters."""
+
+    def __init__(self):
+        self.checked = 0
+
+    def cut(self, svg):
+        if len(svg) - self.checked < LOOP_CHECK_EVERY:
+            return -1
+        self.checked = len(svg)
+        return find_loop(svg)
+
+
+def close_partial_svg(text):
+    """Finish the tag a truncated SVG ends in, so that it is not thrown away.
+
+    A parser in recovery mode closes open elements, but drops a start tag that
+    was cut off, such as <path d="M10 10 L20 (the one that was being drawn).
+    """
+    lt, gt = text.rfind("<"), text.rfind(">")
+    if lt <= gt:
+        return text
+    tag = text[lt:]
+    if tag.startswith("</") or tag.startswith("<!") or tag.startswith("<?"):
+        return text[:lt]
+    if tag.count('"') % 2:
+        value_start = tag.rfind('"') + 1
+        value = tag[value_start:]
+        if tag[:value_start].rstrip('"').rstrip().endswith("d="):
+            # Path data: drop the command that was being written.
+            last = max(value.rfind(c) for c in "MmLlHhVvCcSsQqTtAaZz")
+            value = value[:last] if last > 0 else ""
+        tag = tag[:value_start] + value.rstrip() + '"'
+    else:
+        parts = tag.rstrip().rstrip("/").rsplit(None, 1)
+        if len(parts) == 2 and '"' not in parts[1] and (
+                "=" not in parts[1] or parts[1].endswith("=")):
+            parts = parts[:1]       # an attribute cut before its value
+        tag = " ".join(parts)
+    return text[:lt] + tag + "/>"
+
 
 def _friendly(message):
     """Add a hint to the Space's most common errors."""
@@ -167,9 +236,9 @@ class _HTTPClient:
             return json.load(resp)
 
     @staticmethod
-    def _info(size, produced, calls, svg, context_full=False):
+    def _info(size, produced, calls, svg, context_full=False, loop=False):
         return {"size": size, "tokens": produced, "calls": calls,
-                "complete": "</svg>" in svg, "context_full": context_full}
+                "complete": "</svg>" in svg, "context_full": context_full, "loop": loop}
 
 
 class SpaceClient(_HTTPClient):
@@ -255,14 +324,20 @@ class SpaceClient(_HTTPClient):
         # The Space's "tokens" counts streamed text chunks (several tokens each), so
         # it cannot tell whether a call used its whole budget. Keep going until the
         # SVG is closed, the budget is spent, or a call adds nothing.
-        svg, spent, calls, context_full = start_svg or "", 0, 0, False
+        svg, spent, calls, context_full, loop = start_svg or "", 0, 0, False, False
+        watch = LoopWatch()
         while spent < max_tokens and "</svg>" not in svg:
             ask = max(1, min(tokens_per_call, max_tokens - spent))
             before, done = len(svg), None
+            stream = self.stream(server_path, temperature, ask, svg)
             try:
-                for obj in self.stream(server_path, temperature, ask, svg):
+                for obj in stream:
                     if "add" in obj:
                         svg += obj["add"]
+                        cut = watch.cut(svg)
+                        if cut >= 0:
+                            svg, loop = svg[:cut], True
+                            break
                         if on_text:
                             on_text(svg)
                     elif obj.get("done"):
@@ -270,7 +345,12 @@ class SpaceClient(_HTTPClient):
             except SpaceError as exc:
                 exc.partial = svg
                 raise
+            finally:
+                stream.close()
             calls += 1
+            if loop:
+                spent += ask
+                break
             if done is None:
                 break
             limit = int(done.get("limit") or ask)
@@ -282,7 +362,7 @@ class SpaceClient(_HTTPClient):
                 break
             if len(svg) == before:
                 break                   # no progress: do not loop
-        return svg, self._info(size, spent, calls, svg, context_full)
+        return svg, self._info(size, spent, calls, svg, context_full, loop)
 
 
 class OpenAIClient(_HTTPClient):
@@ -324,7 +404,8 @@ class OpenAIClient(_HTTPClient):
             # vLLM: resume the open assistant message instead of starting a new one.
             messages.append({"role": "assistant", "content": start_svg})
             body.update(continue_final_message=True, add_generation_prompt=False)
-        svg, produced, finish, exact = start_svg or "", 0, None, None
+        svg, produced, finish, exact, loop = start_svg or "", 0, None, None, False
+        watch = LoopWatch()
         try:
             with self._open(self.base_url + "/chat/completions", json.dumps(body).encode(),
                             {"Content-Type": "application/json",
@@ -348,9 +429,15 @@ class OpenAIClient(_HTTPClient):
                         if text:
                             svg += text
                             produced += 1
+                            cut = watch.cut(svg)
+                            if cut >= 0:
+                                svg, loop = svg[:cut], True
+                                break
                             if on_text:
                                 on_text(svg)
                         finish = choice.get("finish_reason") or finish
+                    if loop:
+                        break       # closing the connection stops the server
         except SpaceError as exc:
             exc.partial = svg
             raise
@@ -365,7 +452,7 @@ class OpenAIClient(_HTTPClient):
         produced = exact if exact is not None else produced
         if progress:
             progress(1, produced)
-        return svg, self._info(size, produced, 1, svg)
+        return svg, self._info(size, produced, 1, svg, loop=loop)
 
 
 def make_client(backend, url, token="", api_key="", model=""):

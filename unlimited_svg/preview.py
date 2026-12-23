@@ -30,7 +30,9 @@ def repair_svg(svg_text):
     if start < 0:
         return None
     parser = etree.XMLParser(recover=True, huge_tree=True)
-    root = etree.fromstring(svg_text[start:].encode("utf-8"), parser)
+    import hf_client
+    text = hf_client.close_partial_svg(svg_text[start:])
+    root = etree.fromstring(text.encode("utf-8"), parser)
     if root is None:
         return None
     if not root.tag.startswith("{"):

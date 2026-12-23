@@ -2,6 +2,11 @@
 
 ## 0.2.0 — 2026-12-23
 
+- **Repetition loops are stopped.** When the model keeps writing the same text (common at
+  temperature 0), the generation stops, the repetition is removed and the message suggests
+  a higher temperature, instead of spending every token and returning an empty group.
+- A truncated SVG keeps the shape it was drawing (up to its last complete path command)
+  instead of dropping it.
 - Optional live preview: **Show progress in the web browser** (off by default) opens a local
   page that draws the SVG while it is being generated.
 - **Continue incomplete results.** When a complex image runs out of tokens or GPU quota,

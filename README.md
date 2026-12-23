@@ -253,6 +253,14 @@ out. **Nothing is lost**:
 Keep the source image in the document: continuing needs it. If you select both the image
 and its incomplete group, the extension continues the group instead of starting again.
 
+**Repetition loops.** Sometimes the model gets stuck writing the same thing over and over,
+for example the same coordinates inside one shape, and a simple logo uses up all its
+tokens. This happens mostly at temperature 0. The extension notices when the text starts
+repeating, stops the generation, removes the repetition and tells you. Raise
+**Temperature** to about 0.3 and try again: continue the group, or select the image to
+start over. An SVG that is cut off keeps the shape it was drawing, up to its last
+complete command.
+
 There is a hard limit: the model's context holds about **32,000 tokens**, including about
 1,000 for the image. If an SVG reaches it, the extension tells you that it cannot be
 continued. To get a complete result with fewer tokens:
