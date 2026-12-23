@@ -16,6 +16,12 @@
   cloud.
 - Command line: `--backend`, `--url`, `--api-key`, `--model` and `--resume`.
 - Fixed: an embedded SVG image crashed the extension instead of showing a message.
+- Fixed: with the Hugging Face Space, generation stopped after the first GPU call, because
+  the Space reports streamed text chunks, not tokens. It now continues until the SVG is
+  closed or **Maximum total tokens** is spent.
+- Fixed: messages appeared in English when Inkscape's interface language was set to
+  *System default*. The extension now follows Inkscape's language preference, then the
+  system's interface language.
 
 ## 0.1.0 — 2026-12-23
 

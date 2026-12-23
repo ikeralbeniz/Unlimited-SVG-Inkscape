@@ -251,10 +251,13 @@ class SpaceClient(_HTTPClient):
         """
         jpeg, size = prepare_image(image_bytes)
         server_path = self.upload(jpeg)
-        svg, produced, calls, context_full = start_svg or "", 0, 0, False
-        while produced < max_tokens and "</svg>" not in svg:
-            ask = max(1, min(tokens_per_call, max_tokens - produced))
-            done = None
+        # The Space's "tokens" counts streamed text chunks (several tokens each), so
+        # it cannot tell whether a call used its whole budget. Keep going until the
+        # SVG is closed, the budget is spent, or a call adds nothing.
+        svg, spent, calls, context_full = start_svg or "", 0, 0, False
+        while spent < max_tokens and "</svg>" not in svg:
+            ask = max(1, min(tokens_per_call, max_tokens - spent))
+            before, done = len(svg), None
             try:
                 for obj in self.stream(server_path, temperature, ask, svg):
                     if "add" in obj:
@@ -267,16 +270,16 @@ class SpaceClient(_HTTPClient):
             calls += 1
             if done is None:
                 break
-            got, limit = int(done.get("tokens", 0)), int(done.get("limit", 0))
-            produced += got
+            limit = int(done.get("limit") or ask)
+            spent += min(ask, limit)
             if progress:
-                progress(calls, produced)
+                progress(calls, spent)
             if limit < min(ask, MIN_USEFUL_LIMIT):
                 context_full = True     # the server had no room left for more tokens
                 break
-            if not got or got < limit:
-                break                   # the model stopped by itself
-        return svg, self._info(size, produced, calls, svg, context_full)
+            if len(svg) == before:
+                break                   # no progress: do not loop
+        return svg, self._info(size, spent, calls, svg, context_full)
 
 
 class OpenAIClient(_HTTPClient):

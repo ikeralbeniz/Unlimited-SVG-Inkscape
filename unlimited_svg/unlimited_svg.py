@@ -12,6 +12,8 @@ import sys
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# Tell i18n to follow Inkscape's interface language (see i18n.py).
+os.environ["UNLIMITED_SVG_UNDER_INKSCAPE"] = "1"
 
 import inkex  # noqa: E402
 from inkex import ClipPath, Group, Image, Metadata, Rectangle, Transform  # noqa: E402
